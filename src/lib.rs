@@ -9219,7 +9219,6 @@ mod tests {
             s.cfg.display_xyzh = false;
             s.cfg.cinematic_bars = false;
             s.cfg.uptime_badge = false;
-            s.cfg.crosshair_style = 0;
             // Call `close_menu()` LAST so `sync_bridge()` computes `has_visible_hud() == false`!
             s.close_menu();
             old
@@ -11419,7 +11418,6 @@ mod tests {
                 s.cfg.display_fps,
                 s.cfg.display_telemetry,
                 s.cfg.uptime_badge,
-                s.cfg.crosshair_style,
                 s.cfg.cinematic_bars,
                 s.time_sync_system,
                 s.world.in_vehicle,
@@ -11440,7 +11438,6 @@ mod tests {
             s.cfg.display_fps = false;
             s.cfg.display_telemetry = false;
             s.cfg.uptime_badge = false;
-            s.cfg.crosshair_style = 0;
             s.cfg.cinematic_bars = false;
             s.time_sync_system = false;
             s.world.in_vehicle = false;
@@ -11540,10 +11537,9 @@ mod tests {
             s.cfg.display_fps = saved.10;
             s.cfg.display_telemetry = saved.11;
             s.cfg.uptime_badge = saved.12;
-            s.cfg.crosshair_style = saved.13;
-            s.cfg.cinematic_bars = saved.14;
-            s.time_sync_system = saved.15;
-            s.world.in_vehicle = saved.16;
+            s.cfg.cinematic_bars = saved.13;
+            s.time_sync_system = saved.14;
+            s.world.in_vehicle = saved.15;
             if saved.0 {
                 s.open_menu();
             } else {

@@ -4702,12 +4702,6 @@ impl KARMARenderer {
             self.canvas.commit_dirty_region();
         }
 
-        // 3. Live Custom Crosshair reticle.
-        if state.cfg.crosshair_style != 0 && crate::hook::local_weapon_drawn() {
-            self.draw_crosshair(state.cfg.crosshair_style, state.cfg.accent);
-            self.canvas.commit_dirty_region();
-        }
-
         // 3. Live Top-Right HUD overlays (KARMA FPS Counter, Telemetry Bar, Clock, Analogue Watch).
         self.draw_top_right_hud(state);
         self.canvas.commit_dirty_region();
@@ -5633,9 +5627,8 @@ impl KARMARenderer {
             foot_bot: pal.foot_bot,
             border: pal.border,
         };
-        let can_cache_card = !cfg.cinematic_bars
-            && (cfg.menu_pos_x.abs() < 0.15
-                || (cfg.crosshair_style == 0 && !cfg.display_compass));
+        let can_cache_card =
+            !cfg.cinematic_bars && (cfg.menu_pos_x.abs() < 0.15 || !cfg.display_compass);
         let used_card_cache = if can_cache_card
             && let Some(ref cached) = self.modern_card_cache
             && cached.key == card_key
@@ -11146,47 +11139,6 @@ impl KARMARenderer {
         );
     }
 
-    fn draw_crosshair(&mut self, style: usize, accent: Rgba) {
-        let cx = (self.canvas.logical_w() as f32) * 0.5;
-        let cy = (CANVAS_H / 2) as f32;
-        match style {
-            1 => {
-                // Classic dot
-                self.canvas.fill_circle(cx, cy, 4.0, Rgba::new(0, 0, 0, 200));
-                self.canvas.fill_circle(cx, cy, 2.5, Rgba::new(255, 255, 255, 255));
-            }
-            2 => {
-                // Tactical cross
-                let col = Rgba::new(110, 255, 130, 235);
-                self.canvas.draw_line(cx - 14.0, cy, cx - 4.0, cy, 2.0, col);
-                self.canvas.draw_line(cx + 4.0, cy, cx + 14.0, cy, 2.0, col);
-                self.canvas.draw_line(cx, cy - 14.0, cx, cy - 4.0, 2.0, col);
-                self.canvas.draw_line(cx, cy + 4.0, cx, cy + 14.0, 2.0, col);
-                self.canvas.fill_circle(cx, cy, 1.8, Rgba::new(255, 255, 255, 255));
-            }
-            4 => {
-                // Plain dot: bare white point, no halo and no ring around it
-                self.canvas.fill_circle(cx, cy, 2.5, Rgba::new(255, 255, 255, 255));
-            }
-            _ => {
-                // Neon Target Ring
-                for i in 0..36 {
-                    let a0 = (i as f32 / 36.0) * std::f32::consts::TAU;
-                    let a1 = ((i + 1) as f32 / 36.0) * std::f32::consts::TAU;
-                    self.canvas.draw_line(
-                        cx + a0.cos() * 11.0,
-                        cy + a0.sin() * 11.0,
-                        cx + a1.cos() * 11.0,
-                        cy + a1.sin() * 11.0,
-                        2.0,
-                        accent,
-                    );
-                }
-                self.canvas.fill_circle(cx, cy, 2.2, Rgba::new(0, 245, 255, 255));
-            }
-        }
-    }
-
     /// Authentic GTA shop-banner artwork rendered ONLY on KARMA's shop submenus
     /// (`shopui_title_gunclub`, `shopui_title_carmod`, `shopui_title_carmod2`, `Menu.cpp` lines 389-401).
     fn draw_category_banner_art(&mut self, x: i32, y: i32, w: i32, h: i32, kind: u8) {
@@ -13833,7 +13785,6 @@ mod tests {
         state.cfg.display_xyzh = false;
         state.cfg.cinematic_bars = false;
         state.cfg.uptime_badge = false;
-        state.cfg.crosshair_style = 0;
         state.cfg.display_speedo = true;
         state.world.speed_mps = 22.0;
 
@@ -13990,7 +13941,6 @@ mod tests {
         state.is_open = true;
         state.cfg.show_instructional = true;
         state.cfg.display_speedo = true;
-        state.cfg.crosshair_style = 2;
         state.world.in_vehicle = true;
         state.world.speed_mps = 28.0;
         let mut renderer = KARMARenderer::new();
@@ -14045,7 +13995,7 @@ mod tests {
             "hint bar must shift cleanly to physical right edge on 5120x1440 (got {full_ib:?})"
         );
 
-        // Speedometer anchors to physical right edge (`x > 4600`), crosshair stays dead center (`2560px`)!
+        // Speedometer anchors to the physical right edge (`x > 4600`).
         renderer.canvas.clear();
         renderer.canvas.reset_dirty();
         renderer.draw_speedometer_with_gear(&state, Some(3));
@@ -14053,16 +14003,6 @@ mod tests {
         assert!(
             full_spd[0] > 4600 && full_spd[2] <= 5120,
             "speedometer must anchor to physical right edge on 5120x1440 (got {full_spd:?})"
-        );
-
-        renderer.canvas.clear();
-        renderer.canvas.reset_dirty();
-        renderer.draw_crosshair(2, state.cfg.accent);
-        let full_xh = renderer.canvas.dirty_rect.expect("full edge crosshair rect");
-        let xh_cx = (full_xh[0] + full_xh[2]) / 2;
-        assert!(
-            xh_cx.abs_diff(2560) <= 3,
-            "crosshair must stay dead-center at 2560px on 5120x1440 (got cx={xh_cx}, rect={full_xh:?})"
         );
 
         // Full render + live toggle back to 16:9 Safe Edge must succeed cleanly with zero OOB clipping!

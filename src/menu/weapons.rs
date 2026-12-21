@@ -314,7 +314,6 @@ impl KARMAState {
                     "Filter gore by weapon class: All Weapons, Heavy & Shotguns, or Limbs Only!",
                     true,
                 ));
-                items.push(MenuItem::slider("Custom Reticle", CROSSHAIR_STYLES[self.cfg.crosshair_style].into(), Action::CycleCrosshair, "On-screen custom crosshair overlay!", true));
                 items.push(MenuItem::sep("---Inventory Cleanup---"));
                 items.push(MenuItem::option("Remove Current Weapon", Action::RemoveCurrentWeapon, "Removes only your currently equipped weapon cleanly!", true));
                 items.push(MenuItem::option(

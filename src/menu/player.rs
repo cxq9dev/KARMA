@@ -2962,16 +2962,8 @@ impl KARMAState {
                 items.push(MenuItem::sep("---World Scenarios & Emotes---"));
                 items.push(MenuItem::option("Use Nearest World Scenario", Action::PlayerEmoteAction(0), "Native TASK_USE_NEAREST_SCENARIO_TO_POS with enter anim (sit, lean, ATM, prop)!", true));
                 items.push(MenuItem::option("Hands Up / Surrender", Action::PlayerEmoteAction(1), "Native TASK_HANDS_UP (clean NULL facing + surrender pose)!", true));
-                items.push(MenuItem::toggle(
-                    "Crawl With Weapons",
-                    self.crawl_with_weapons,
-                    Action::ToggleCrawlWithWeapons,
-                    "Stays in Prone crawl and keeps your weapons firing (local player only)!",
-                    true,
-                ));
                 items.push(MenuItem::option("Alert / Guard Stance", Action::PlayerEmoteAction(2), "Native SET_PED_STANCE(Alert) tactical combat readiness posture!", true));
                 items.push(MenuItem::option("Crouch Stance", Action::PlayerEmoteAction(3), "Native set_ped_stance_012(Crouch) smooth crouch posture!", true));
-                items.push(MenuItem::option("Go Prone (Commando Crawl)", Action::PlayerEmoteAction(4), "Drops immediately into native Prone / Commando crawl via set_ped_stance_012!", true));
                 items.push(MenuItem::option("Cover / Rest (Kneel-Sit)", Action::PlayerEmoteAction(7), "Native SET_PED_STANCE(4) tactical cover / kneel-sit rest stance posture!", true));
                 items.push(MenuItem::option("Cower / Take Cover", Action::PlayerEmoteAction(8), "Native TASK_COWER defensive crouch/duck animation!", true));
                 items.push(MenuItem::option("Play Dead / Ragdoll Drop", Action::PlayerEmoteAction(5), "Native GIVE_PED_NM_MESSAGE relaxed ragdoll collapse in place!", true));
