@@ -11157,6 +11157,10 @@ impl KARMARenderer {
                 self.canvas.draw_line(cx, cy + 4.0, cx, cy + 14.0, 2.0, col);
                 self.canvas.fill_circle(cx, cy, 1.8, Rgba::new(255, 255, 255, 255));
             }
+            4 => {
+                // Plain dot: bare white point, no halo and no ring around it
+                self.canvas.fill_circle(cx, cy, 2.5, Rgba::new(255, 255, 255, 255));
+            }
             _ => {
                 // Neon Target Ring
                 for i in 0..36 {
@@ -11172,10 +11176,6 @@ impl KARMARenderer {
                     );
                 }
                 self.canvas.fill_circle(cx, cy, 2.2, Rgba::new(0, 245, 255, 255));
-            }
-            4 => {
-                // Plain dot: bare white point, no halo and no ring around it
-                self.canvas.fill_circle(cx, cy, 2.5, Rgba::new(255, 255, 255, 255));
             }
         }
     }
