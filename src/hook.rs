@@ -18578,6 +18578,9 @@ fn step_extra_powers_and_photo_freeze(
     if want_hide_hud || HIDE_HUD_WAS_ACTIVE.load(Ordering::Relaxed) {
         step_hide_hud_radar(base, rvas, want_hide_hud);
     }
+    if crate::config::developer_mode() {
+        ensure_ui_draw_list_hook_installed(base, rvas);
+    }
     let want_inf_nitro = (loops_ex2_now & LOOP_EX2_INFINITE_NITRO) != 0;
     if want_inf_nitro || INF_NITRO_WAS_ACTIVE.load(Ordering::Relaxed) {
         step_infinite_nitro(base, rvas, want_inf_nitro, menu_open);
@@ -106113,6 +106116,25 @@ extern "system" fn ui_exec_draw_list_detour(filter: u64) {
             return;
         }
     }
+    if !HIDE_HUD_RENDER_SUPPRESS.load(Ordering::Acquire)
+        && crate::config::developer_mode()
+        && filter > 0x10000
+    {
+        let base = UI_DRAW_LIST_BASE.load(Ordering::Acquire);
+        let old_fn = trainer::safe_read::<u64>((filter + 8) as usize).unwrap_or(0);
+        if base > 0x10000 && old_fn > base && old_fn < base.wrapping_add(0x0800_0000) {
+            UI_DIAG_ORIG_FN.store(old_fn, Ordering::Release);
+            let our_fn = ui_filter_diag_trampoline as *const () as usize as u64;
+            if trainer::safe_write::<u64>((filter + 8) as usize, our_fn) {
+                let orig: extern "system" fn(u64) = unsafe { std::mem::transmute(tramp) };
+                orig(filter);
+                let _ = trainer::safe_write::<u64>((filter + 8) as usize, old_fn);
+                UI_DIAG_ORIG_FN.store(0, Ordering::Release);
+                ui_diag_maybe_flush();
+                return;
+            }
+        }
+    }
     let orig: extern "system" fn(u64) = unsafe { std::mem::transmute(tramp) };
     orig(filter);
 }
@@ -106121,6 +106143,7 @@ fn ensure_ui_draw_list_hook_installed(base: u64, rvas: &RvaTable) {
     if base <= 0x10000 || rvas.fn_ui_exec_draw_list == 0 {
         return;
     }
+    UI_DRAW_LIST_BASE.store(base, Ordering::Release);
     let paused_addr = if rvas.g_is_game_paused != 0 {
         (base + rvas.g_is_game_paused) as usize
     } else {
@@ -106166,6 +106189,212 @@ fn step_hide_hud_radar(base: u64, rvas: &RvaTable, want_hide: bool) {
     let suppress = UI_DRAW_LIST_HOOK_INSTALLED.load(Ordering::Acquire)
         && (rvas.g_is_game_paused != 0 || !is_game_paused_live(base, rvas));
     HIDE_HUD_RENDER_SUPPRESS.store(suppress, Ordering::Release);
+}
+
+// ---- Developer-mode UI draw-list diagnostic ----------------------------------------------
+// Logs which draw-list items (pass filter + item descriptor + inner vtable + layer bytes) are
+// submitted each second and whether the local player has a firearm drawn, so the native reticle
+// item can be identified and filtered out when the KARMA crosshair is active.
+static UI_DRAW_LIST_BASE: AtomicU64 = AtomicU64::new(0);
+static UI_DIAG_ORIG_FN: AtomicU64 = AtomicU64::new(0);
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct UiDiagKey {
+    pass_rva: u64,
+    desc_rva: u64,
+    inner_vtbl_rva: u64,
+    b10: u8,
+    b11: u8,
+    b13: u8,
+    accepted: bool,
+}
+
+struct UiDiagAgg {
+    count: u32,
+    min_prio: u32,
+    max_prio: u32,
+}
+
+struct UiDiagState {
+    window_start: Instant,
+    entries: HashMap<UiDiagKey, UiDiagAgg>,
+    last_summary: String,
+    seen: HashSet<UiDiagKey>,
+}
+
+static UI_DIAG_STATE: Mutex<Option<UiDiagState>> = Mutex::new(None);
+
+fn ui_diag_hex(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for b in bytes {
+        let _ = write!(out, "{b:02x}");
+    }
+    out
+}
+
+fn ui_diag_record(item: u64, accepted: bool) {
+    let base = UI_DRAW_LIST_BASE.load(Ordering::Acquire);
+    let orig_fn = UI_DIAG_ORIG_FN.load(Ordering::Acquire);
+    if base <= 0x10000 || orig_fn <= 0x10000 || item <= 0x10000 {
+        return;
+    }
+    let desc = trainer::safe_read::<u64>(item as usize).unwrap_or(0);
+    let prio = trainer::safe_read::<u32>((item + 8) as usize).unwrap_or(0);
+    let b10 = trainer::safe_read::<u8>((item + 0x10) as usize).unwrap_or(0);
+    let b11 = trainer::safe_read::<u8>((item + 0x11) as usize).unwrap_or(0);
+    let b13 = trainer::safe_read::<u8>((item + 0x13) as usize).unwrap_or(0);
+    let inner = trainer::safe_read::<u64>((item + 0x18) as usize).unwrap_or(0);
+    let inner_vtbl = if inner > 0x10000 {
+        trainer::safe_read::<u64>(inner as usize).unwrap_or(0)
+    } else {
+        0
+    };
+    let key = UiDiagKey {
+        pass_rva: orig_fn.wrapping_sub(base),
+        desc_rva: desc.wrapping_sub(base),
+        inner_vtbl_rva: inner_vtbl.wrapping_sub(base),
+        b10,
+        b11,
+        b13,
+        accepted,
+    };
+    let is_new = {
+        let Ok(mut guard) = UI_DIAG_STATE.try_lock() else {
+            return;
+        };
+        let st = guard.get_or_insert_with(|| UiDiagState {
+            window_start: Instant::now(),
+            entries: HashMap::new(),
+            last_summary: String::new(),
+            seen: HashSet::new(),
+        });
+        let new_sig = st.seen.insert(key.clone());
+        let e = st.entries.entry(key.clone()).or_insert(UiDiagAgg {
+            count: 0,
+            min_prio: u32::MAX,
+            max_prio: 0,
+        });
+        e.count = e.count.saturating_add(1);
+        e.min_prio = e.min_prio.min(prio);
+        e.max_prio = e.max_prio.max(prio);
+        new_sig
+    };
+    if is_new {
+        let item_hex = trainer::safe_read::<[u8; 0x30]>(item as usize)
+            .map(|b| ui_diag_hex(&b))
+            .unwrap_or_default();
+        let inner_hex = if inner > 0x10000 {
+            trainer::safe_read::<[u8; 0x60]>(inner as usize)
+                .map(|b| ui_diag_hex(&b))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let p20 = trainer::safe_read::<u64>((item + 0x20) as usize).unwrap_or(0);
+        let p20_hex = if p20 > 0x10000 {
+            trainer::safe_read::<[u8; 0x30]>(p20 as usize)
+                .map(|b| ui_diag_hex(&b))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
+        log_diag_breadcrumb(&format!(
+            "[UI_DIAG_SAMPLE] pass=+0x{:x} desc=+0x{:x} vt=+0x{:x} inner=+0x{:x} p20=+0x{:x} acc={} b={}/{}/{} item={} inner_bytes={} p20_bytes={}",
+            key.pass_rva,
+            key.desc_rva,
+            key.inner_vtbl_rva,
+            inner.wrapping_sub(base),
+            p20.wrapping_sub(base),
+            accepted as u8,
+            b10,
+            b11,
+            b13,
+            item_hex,
+            inner_hex,
+            p20_hex,
+        ));
+    }
+}
+
+extern "system" fn ui_filter_diag_trampoline(ctx: u64, item: u64) -> u8 {
+    let orig_fn = UI_DIAG_ORIG_FN.load(Ordering::Acquire);
+    let ret = if orig_fn > 0x10000 {
+        if ctx != 0 {
+            let f: extern "system" fn(u64, u64) -> u8 = unsafe { std::mem::transmute(orig_fn) };
+            f(ctx, item)
+        } else {
+            let f: extern "system" fn(u64) -> u8 = unsafe { std::mem::transmute(orig_fn) };
+            f(item)
+        }
+    } else {
+        0
+    };
+    if item > 0x10000 {
+        ui_diag_record(item, ret != 0);
+    }
+    ret
+}
+
+fn ui_diag_maybe_flush() {
+    use std::fmt::Write as _;
+    let now = Instant::now();
+    let summary = {
+        let Ok(mut guard) = UI_DIAG_STATE.try_lock() else {
+            return;
+        };
+        let Some(st) = guard.as_mut() else {
+            return;
+        };
+        if now.duration_since(st.window_start) < Duration::from_millis(1000) {
+            return;
+        }
+        st.window_start = now;
+        let mut keys: Vec<UiDiagKey> = st.entries.keys().cloned().collect();
+        keys.sort_by_key(|k| {
+            (
+                k.pass_rva,
+                k.desc_rva,
+                k.inner_vtbl_rva,
+                k.b10,
+                k.b11,
+                k.b13,
+                k.accepted,
+            )
+        });
+        let total = keys.len();
+        let mut s = String::new();
+        for k in keys.iter().take(24) {
+            let a = &st.entries[k];
+            let _ = write!(
+                s,
+                "pass=+0x{:x} desc=+0x{:x} vt=+0x{:x} b={}/{}/{} acc={} p={}..{} n={}; ",
+                k.pass_rva,
+                k.desc_rva,
+                k.inner_vtbl_rva,
+                k.b10,
+                k.b11,
+                k.b13,
+                k.accepted as u8,
+                a.min_prio,
+                a.max_prio,
+                a.count
+            );
+        }
+        if total > 24 {
+            let _ = write!(s, "+{} more", total - 24);
+        }
+        st.entries.clear();
+        if s == st.last_summary {
+            return;
+        }
+        st.last_summary = s.clone();
+        s
+    };
+    log_diag_breadcrumb(&format!(
+        "[UI_DIAG] drawn={} {summary}",
+        local_weapon_drawn() as u8
+    ));
 }
 
 fn step_big_minimap(base: u64, rvas: &RvaTable, want_big: bool) {
