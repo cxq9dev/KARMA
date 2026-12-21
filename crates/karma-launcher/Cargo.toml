@@ -1,0 +1,26 @@
+[package]
+name = "karma-launcher"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license-file = "../../LICENSE"
+description = "Standalone KARMA Online Desktop Server Browser, Profile Manager, and Dedicated Server Host UI."
+
+[[bin]]
+name = "karma-online-launcher"
+path = "src/main.rs"
+
+[lib]
+name = "karma_launcher"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = "1.0"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+egui = "0.31"
+karma-mp-proto = { path = "../karma-mp-proto" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+tempfile = "3"

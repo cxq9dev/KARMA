@@ -1,0 +1,15 @@
+[package]
+name = "hello-plugin"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Cleanroom example native DLL plugin demonstrating karma-plugin-sdk v1."
+
+[lib]
+name = "hello_plugin"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+karma-plugin-sdk = { path = "../../crates/karma-plugin-sdk" }

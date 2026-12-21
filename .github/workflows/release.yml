@@ -1,0 +1,312 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release version tag (e.g. v4.3.1; defaults to current ref)"
+        required: false
+        default: ""
+      publish_release:
+        description: "Publish / update GitHub Release (default false for manual dry-runs)"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows x64 Release Archives
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Resolve release version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ inputs.tag }}".Trim()
+          if (-not $v) {
+              if ("${{ github.ref }}".StartsWith("refs/tags/")) {
+                  $v = "${{ github.ref_name }}".Trim()
+              } else {
+                  $v = "v0.0.0-snapshot"
+              }
+          }
+          if (-not ($v -match '^v[0-9]+\.[0-9]+\.[0-9]+')) {
+              throw "Release tag must start with vMAJOR.MINOR.PATCH (got '$v')"
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Release version: $v"
+
+      - name: Verify config/rvas.example.json has zero non-zero RVAs
+        shell: pwsh
+        run: |
+          @'
+          import json, sys
+          with open('config/rvas.example.json', 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          bad = []
+          for sec in ('globals', 'offsets', 'functions', 'hooks'):
+              for k, v in (data.get(sec) or {}).items():
+                  s = str(v).strip()
+                  val = int(s, 0) if s else 0
+                  if val != 0:
+                      bad.append(f'{sec}.{k}={v}')
+          if bad:
+              print('ERROR: non-zero entries in config/rvas.example.json:', bad[:20])
+              sys.exit(1)
+          print('OK: config/rvas.example.json has 0 non-zero RVAs')
+          '@ | python -
+
+      - name: Run workspace test suite
+        shell: pwsh
+        run: cargo test --workspace -- --test-threads=1
+
+      - name: Build single-role proxies, launcher, server, relay, chaos pack & ZIPs
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\scripts\package-release.ps1 `
+            -Version "${{ steps.ver.outputs.version }}" `
+            -OutDir ".\release-dist" `
+            -BuildAllModes `
+            -PackageOnlineStandalone `
+            -NamesPath "none" `
+            -CardsPackZip "none"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify single-role PE export isolation
+        shell: pwsh
+        run: |
+          @'
+          import struct
+
+          def read_pe_exports(path):
+              with open(path, 'rb') as f:
+                  data = f.read()
+              pe_off = struct.unpack_from('<I', data, 0x3C)[0]
+              assert data[pe_off:pe_off+4] == b'PE\x00\x00', path
+              num_sec = struct.unpack_from('<H', data, pe_off + 6)[0]
+              opt_sz = struct.unpack_from('<H', data, pe_off + 20)[0]
+              opt_off = pe_off + 24
+              magic = struct.unpack_from('<H', data, opt_off)[0]
+              exp_rva, exp_sz = struct.unpack_from('<II', data, opt_off + (112 if magic == 0x20B else 96))
+              if exp_rva == 0 or exp_sz == 0:
+                  return set()
+              sec_off = opt_off + opt_sz
+              secs = []
+              for i in range(num_sec):
+                  o = sec_off + i * 40
+                  vsz, vrva, rsz, rptr = struct.unpack_from('<IIII', data, o + 8)
+                  secs.append((vrva, max(vsz, rsz), rptr))
+              def rva_to_off(rva):
+                  for vrva, span, rptr in secs:
+                      if vrva <= rva < vrva + span:
+                          return rptr + (rva - vrva)
+                  raise ValueError(f'unmapped rva {hex(rva)}')
+              eoff = rva_to_off(exp_rva)
+              num_names = struct.unpack_from('<I', data, eoff + 24)[0]
+              names_rva = struct.unpack_from('<I', data, eoff + 32)[0]
+              names = set()
+              if num_names and names_rva:
+                  noff = rva_to_off(names_rva)
+                  for i in range(num_names):
+                      nrva = struct.unpack_from('<I', data, noff + i * 4)[0]
+                      soff = rva_to_off(nrva)
+                      end = data.index(b'\x00', soff)
+                      names.add(data[soff:end].decode('ascii', errors='replace'))
+              return names
+
+          dxgi_exp = read_pe_exports('target/release/variants/both/dxgi.dll')
+          ver_exp = read_pe_exports('target/release/variants/both/version.dll')
+          asi_exp = read_pe_exports('target/release/variants/both/KARMADX12.dll')
+
+          assert 'CreateDXGIFactory1' in dxgi_exp and 'GetFileVersionInfoW' not in dxgi_exp, f'dxgi.dll bad exports: {dxgi_exp}'
+          assert 'GetFileVersionInfoW' in ver_exp and 'CreateDXGIFactory1' not in ver_exp, f'version.dll bad exports: {ver_exp}'
+          assert 'CreateDXGIFactory1' not in asi_exp and 'GetFileVersionInfoW' not in asi_exp, f'KARMADX12.dll bad exports: {asi_exp}'
+          print(f'PE EXPORTS VERIFIED: dxgi={len(dxgi_exp)}, version={len(ver_exp)}, asi={len(asi_exp)}')
+          '@ | python -
+
+      - name: Upload Windows release archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-zips
+          path: |
+            release-dist/KARMA-DX12-*-Windows-x64.zip
+            release-dist/KARMA-Online-*-Windows-x64.zip
+          if-no-files-found: error
+
+  build-linux-musl:
+    name: Build Linux Static musl (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            target: x86_64-unknown-linux-musl
+            use_zig: false
+          - arch: aarch64
+            target: aarch64-unknown-linux-musl
+            use_zig: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable with musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-${{ matrix.target }}
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          v="${{ inputs.tag }}"
+          if [ -z "$v" ]; then
+            if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+              v="${{ github.ref_name }}"
+            else
+              v="v0.0.0-snapshot"
+            fi
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Install native musl toolchain (x86_64)
+        if: ${{ !matrix.use_zig }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Install Zig & cargo-zigbuild (aarch64 cross-compile)
+        if: ${{ matrix.use_zig }}
+        uses: mlugg/setup-zig@v2
+
+      - name: Install cargo-zigbuild
+        if: ${{ matrix.use_zig }}
+        uses: taiki-e/install-action@cargo-zigbuild
+
+      - name: Run server & relay tests (host x86_64)
+        if: ${{ !matrix.use_zig }}
+        run: cargo test -p karma-mp-proto -p karma-relay -p karma-server
+
+      - name: Build static musl karma-server & karma-relay (x86_64)
+        if: ${{ !matrix.use_zig }}
+        env:
+          CC_x86_64_unknown_linux_musl: musl-gcc
+          RUSTFLAGS: "-C target-feature=+crt-static --remap-path-prefix=${{ runner.temp }}=/tmp --remap-path-prefix=${{ github.workspace }}=/karma"
+        run: |
+          cargo build --release --target x86_64-unknown-linux-musl -p karma-server --bin karma-server
+          cargo build --release --target x86_64-unknown-linux-musl -p karma-relay --bin karma-relay
+
+      - name: Build static musl karma-server & karma-relay (aarch64)
+        if: ${{ matrix.use_zig }}
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static --remap-path-prefix=${{ runner.temp }}=/tmp --remap-path-prefix=${{ github.workspace }}=/karma"
+        run: |
+          cargo zigbuild --release --target aarch64-unknown-linux-musl -p karma-server --bin karma-server
+          cargo zigbuild --release --target aarch64-unknown-linux-musl -p karma-relay --bin karma-relay
+
+      - name: Package static musl tarballs
+        run: |
+          set -euo pipefail
+          VER="${{ steps.ver.outputs.version }}"
+          ARCH="${{ matrix.arch }}"
+          TGT="${{ matrix.target }}"
+          BIN_DIR="target/${TGT}/release"
+          mkdir -p linux-dist
+
+          file "${BIN_DIR}/karma-server" "${BIN_DIR}/karma-relay"
+
+          SRV_STAGE="linux-dist/karma-server-${VER}-linux-${ARCH}-musl"
+          mkdir -p "${SRV_STAGE}/resources"
+          cp "${BIN_DIR}/karma-server" "${SRV_STAGE}/"
+          cp LICENSE "${SRV_STAGE}/"
+          if [ -f scripts/deploy-server-ubuntu.sh ]; then
+            cp scripts/deploy-server-ubuntu.sh "${SRV_STAGE}/"
+          fi
+          for res in freeroam-core rp-starter; do
+            if [ -d "examples/server-resources/${res}" ]; then
+              cp -r "examples/server-resources/${res}" "${SRV_STAGE}/resources/"
+            fi
+          done
+          tar -czf "linux-dist/karma-server-${VER}-linux-${ARCH}-musl.tar.gz" -C linux-dist "karma-server-${VER}-linux-${ARCH}-musl"
+
+          RLY_STAGE="linux-dist/karma-relay-${VER}-linux-${ARCH}-musl"
+          mkdir -p "${RLY_STAGE}"
+          cp "${BIN_DIR}/karma-relay" "${RLY_STAGE}/"
+          cp LICENSE "${RLY_STAGE}/"
+          if [ -f scripts/deploy-relay-ubuntu.sh ]; then
+            cp scripts/deploy-relay-ubuntu.sh "${RLY_STAGE}/"
+          fi
+          tar -czf "linux-dist/karma-relay-${VER}-linux-${ARCH}-musl.tar.gz" -C linux-dist "karma-relay-${VER}-linux-${ARCH}-musl"
+
+      - name: Upload Linux musl tarballs
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}-musl
+          path: linux-dist/*.tar.gz
+          if-no-files-found: error
+
+  publish-release:
+    name: Generate SHA256SUMS & Publish Release
+    needs: [build-windows, build-linux-musl]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate and verify unified SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd release-assets
+          rm -f SHA256SUMS.txt
+          LC_ALL=C sha256sum $(ls -1 | LC_ALL=C sort) > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Upload SHA256SUMS.txt artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          path: release-assets/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release (explicit workflow_dispatch opt-in only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VER="${{ inputs.tag }}"
+          if [ -z "$VER" ]; then
+            VER="${{ github.ref_name }}"
+          fi
+          if gh release view "$VER" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$VER" release-assets/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$VER" release-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "KARMA DX12 ${VER}" \
+              --generate-notes
+          fi

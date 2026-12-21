@@ -1,0 +1,15 @@
+/target
+/dist
+Cargo.lock
+**/*.rs.bk
+*.pdb
+*.log
+*.tmp
+karmaStuff/rvas.json
+karmaStuff/Outfits/*.json
+karmaStuff/Vehicles/*.json
+karmaStuff/Spooner/*.json
+!config/rvas.example.json
+
+crates/*/target/
+

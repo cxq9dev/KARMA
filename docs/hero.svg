@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="50%" stop-color="#0a1020"/>
+      <stop offset="100%" stop-color="#110922"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="48%" stop-color="#4d8bff"/>
+      <stop offset="100%" stop-color="#ff2e9f"/>
+    </linearGradient>
+    <linearGradient id="cyanHead" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#00a6d6"/>
+    </linearGradient>
+    <linearGradient id="pinkHead" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2e9f"/>
+      <stop offset="100%" stop-color="#8b3dff"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="19%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#00e8ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#00e8ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="84%" cy="54%" r="46%">
+      <stop offset="0%" stop-color="#ff2e9f" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#ff2e9f" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#4f6d9e" fill-opacity="0.26"/>
+    </pattern>
+    <filter id="cardShadow" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1280" height="360" rx="20" fill="url(#bg)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#dots)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#glowL)"/>
+  <rect width="1280" height="360" rx="20" fill="url(#glowR)"/>
+  <rect x="0" y="0" width="1280" height="4" rx="2" fill="url(#accent)"/>
+  <rect x="0" y="356" width="1280" height="4" rx="2" fill="url(#accent)" opacity="0.5"/>
+  <rect x="1" y="1" width="1278" height="358" rx="19" fill="none" stroke="#223456" stroke-width="1.5"/>
+
+  <!-- Layered Pure-UI Depth Stack (Left) -->
+  <!-- Back Card (Customs / Sunset Theme) -->
+  <g transform="translate(154, 62)" opacity="0.88" filter="url(#cardShadow)">
+    <rect width="214" height="236" rx="10" fill="#090d18" stroke="#ff2e9f" stroke-opacity="0.5" stroke-width="1.2"/>
+    <rect width="214" height="42" rx="10" fill="url(#pinkHead)"/>
+    <rect y="32" width="214" height="10" fill="url(#pinkHead)"/>
+    <text x="107" y="27" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-weight="900" font-size="16" letter-spacing="1.4" fill="#ffffff">KARMA CUSTOMS</text>
+    <rect x="8" y="52" width="198" height="22" rx="3" fill="#ffffff" fill-opacity="0.14"/>
+    <text x="16" y="67" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#f3f7ff">Extras (1-13) &amp; Neon  ▸</text>
+    <text x="16" y="92" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#9fb2d1">Custom Plate: [KARMA]</text>
+    <text x="16" y="116" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#9fb2d1">Paint Gloss &amp; Clearcoat</text>
+    <text x="16" y="140" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#9fb2d1">Vehicle Gravity (Float)</text>
+    <text x="16" y="164" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" fill="#9fb2d1">Bulletproof &amp; Drift Tires</text>
+    <circle cx="192" cy="112" r="4.5" fill="#00e676"/>
+    <circle cx="192" cy="136" r="4.5" fill="#00e676"/>
+    <circle cx="192" cy="160" r="4.5" fill="#00e676"/>
+    <rect x="0" y="210" width="214" height="26" rx="8" fill="#ff2e9f" fill-opacity="0.22"/>
+    <text x="198" y="227" text-anchor="end" font-family="Consolas, monospace" font-size="10.5" fill="#ffb8df">3 / 78</text>
+  </g>
+
+  <!-- Front Hero Card (Main KARMA Cyan UI) -->
+  <g transform="translate(52, 42)" filter="url(#cardShadow)">
+    <rect width="234" height="276" rx="10" fill="#060911" stroke="#00e5ff" stroke-opacity="0.7" stroke-width="1.4"/>
+    <rect width="234" height="54" rx="10" fill="url(#cyanHead)"/>
+    <rect y="42" width="234" height="12" fill="url(#cyanHead)"/>
+    <text x="117" y="37" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-weight="900" font-size="28" letter-spacing="2.2" fill="#ffffff" stroke="#04101c" stroke-width="1.2">KARMA</text>
+    <rect x="6" y="62" width="222" height="26" rx="4" fill="#eef6ff"/>
+    <text x="16" y="80" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="12.5" fill="#070c16">Player Options (6-Star)  ▸</text>
+    <text x="16" y="108" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">Vehicle Options &amp; Customs  ▸</text>
+    <text x="16" y="134" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">Weapon Options &amp; 18 Fun Guns  ▸</text>
+    <text x="16" y="160" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">Peds, Squads &amp; Combat AI  ▸</text>
+    <text x="16" y="186" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">3D Object Spooner &amp; Portals  ▸</text>
+    <text x="16" y="212" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">Weather, Time &amp; Vision FX  ▸</text>
+    <text x="16" y="238" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#dbe6f7">16 Themes &amp; Audio Settings  ▸</text>
+    <rect x="0" y="250" width="234" height="26" rx="8" fill="#00d8f5"/>
+    <text x="14" y="267" font-family="Consolas, monospace" font-weight="700" font-size="10.5" fill="#04101c">F7 TOGGLE • DX12</text>
+    <text x="220" y="267" text-anchor="end" font-family="Consolas, monospace" font-weight="700" font-size="10.5" fill="#04101c">1 / 10</text>
+  </g>
+
+  <!-- Right Column: Headline, Subcopy, Stat Pills -->
+  <g transform="translate(426, 56)">
+    <!-- Eyebrow Pill -->
+    <rect x="0" y="0" width="386" height="28" rx="14" fill="#00f0ff" fill-opacity="0.10" stroke="#00f0ff" stroke-opacity="0.45"/>
+    <circle cx="16" cy="14" r="4" fill="#00f0ff"/>
+    <text x="29" y="18.5" font-family="Consolas, monospace" font-weight="700" font-size="12" fill="#7cf7ff">PURE RUST  •  DIRECTX 12  •  SCHEMA v11.0  •  GTA</text>
+
+    <!-- Main Wordmark -->
+    <text x="0" y="96" font-family="Segoe UI, Inter, Arial, sans-serif" font-weight="900" font-size="72" letter-spacing="1.2" fill="#f5f9ff">KARMA <tspan fill="url(#accent)">DX12</tspan></text>
+
+    <!-- Tagline -->
+    <text x="2" y="136" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" fill="#b4c6e0">
+      Complete native DirectX 12 mod menu overlay for GTA — pure-Rust UI rasterizer,
+    </text>
+    <text x="2" y="164" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" fill="#b4c6e0">
+      3D Object Spooner, armed squad AI, 18 Fun Guns, Post-FX studio &amp; procedural audio.
+    </text>
+
+    <!-- Feature Spec Chips Row 1 -->
+    <g transform="translate(0, 192)">
+      <rect x="0" y="0" width="184" height="32" rx="8" fill="#0f182b" stroke="#253b63"/>
+      <text x="92" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="12.5" fill="#00f0ff">0.00 ms Closed Cost</text>
+
+      <rect x="196" y="0" width="182" height="32" rx="8" fill="#0f182b" stroke="#253b63"/>
+      <text x="287" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="12.5" fill="#e6effc">190 External RVAs</text>
+
+      <rect x="390" y="0" width="170" height="32" rx="8" fill="#0f182b" stroke="#253b63"/>
+      <text x="475" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="12.5" fill="#ff73be">16 Built-In Themes</text>
+
+      <rect x="572" y="0" width="212" height="32" rx="8" fill="#0f182b" stroke="#253b63"/>
+      <text x="678" y="21" text-anchor="middle" font-family="Segoe UI, sans-serif" font-weight="600" font-size="12.5" fill="#00e699">Zero External UI Crates</text>
+    </g>
+
+    <!-- Micro Meta Row -->
+    <text x="2" y="254" font-family="Consolas, monospace" font-size="12" fill="#6f87ab">
+      30+ Submenus  ·  6-Star Wanted Uncap  ·  Per-Channel Neon &amp; Extras 1–13  ·  69 Explosion Tags  ·  Ctrl+F7 Hot-Reload
+    </text>
+  </g>
+</svg>

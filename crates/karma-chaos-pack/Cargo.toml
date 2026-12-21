@@ -1,0 +1,17 @@
+[package]
+name = "karma-chaos-pack"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Official optional Chaos & Fun Pack addon for KARMA DX12 (Plugin SDK v4, zero raw RVAs)."
+keywords = ["directx12", "overlay", "plugin", "sandbox", "chaos"]
+categories = ["games"]
+
+[lib]
+name = "karma_chaos_pack"
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[dependencies]
+karma-plugin-sdk = { path = "../karma-plugin-sdk" }

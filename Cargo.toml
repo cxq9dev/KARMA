@@ -1,0 +1,80 @@
+[workspace]
+members = [
+    ".",
+    "proxy",
+    "crates/karma-plugin-sdk",
+    "crates/karma-chaos-pack",
+    "crates/karma-mp-proto",
+    "crates/karma-relay",
+    "crates/karma-server",
+    "crates/karma-launcher",
+    "examples/hello-plugin",
+]
+default-members = [".", "proxy"]
+resolver = "3"
+
+[package]
+name = "karma-dx12"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license-file = "LICENSE"
+description = "Native DirectX 12 in-game mod menu overlay, floating 320x180 visual preview card engine, real-time Post-FX studio, and cleanroom trainer framework in pure Rust."
+keywords = ["directx12", "dx12", "overlay", "mod-menu", "gamedev"]
+categories = ["graphics", "rendering", "gui"]
+
+[lib]
+name = "karma_dx12"
+path = "src/lib.rs"
+
+[[bin]]
+name = "karma-preview"
+path = "src/main.rs"
+
+[features]
+default = ["coop"]
+coop = ["dep:karma-mp-proto", "dep:karma-relay"]
+coop-standalone = ["coop"]
+live-verify = []
+
+[dependencies]
+anyhow = "1.0"
+karma-mp-proto = { path = "crates/karma-mp-proto", optional = true }
+karma-relay = { path = "crates/karma-relay", optional = true }
+tracing = "0.1"
+zlib-rs = { version = "0.6", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Threading",
+] }
+windows = { version = "0.62", features = [
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
+panic = "unwind"

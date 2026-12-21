@@ -1,0 +1,28 @@
+[package]
+name = "karma-server"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license-file = "../../LICENSE"
+description = "Headless dedicated multiplayer server for KARMA Online with embedded SQLite persistence and sandboxed Lua 5.4 scripting."
+
+[[bin]]
+name = "karma-server"
+path = "src/main.rs"
+
+[lib]
+name = "karma_server"
+path = "src/lib.rs"
+
+[dependencies]
+anyhow = "1.0"
+karma-mp-proto = { path = "../karma-mp-proto" }
+mlua = { version = "0.10", features = ["lua54", "vendored", "serialize"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+[dev-dependencies]
+karma-relay = { path = "../karma-relay" }
+tempfile = "3"

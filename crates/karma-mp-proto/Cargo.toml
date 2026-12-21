@@ -1,0 +1,15 @@
+[package]
+name = "karma-mp-proto"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Zero-dependency no_std+alloc cross-platform multiplayer wire protocol (MYCP v3 + MYRL v1), C99 ABI header, and pure-math synchronization engine."
+keywords = ["multiplayer", "networking", "udp", "no-std", "protocol"]
+categories = ["network-programming", "no-std", "game-development"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]

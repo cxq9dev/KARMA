@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-build-and-test:
+    name: Windows Build & Test (Single-Role Proxies + Workspace)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Verify config/rvas.example.json has zero non-zero RVAs
+        shell: pwsh
+        run: |
+          @'
+          import json, sys
+          with open('config/rvas.example.json', 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          bad = []
+          for sec in ('globals', 'offsets', 'functions', 'hooks'):
+              for k, v in (data.get(sec) or {}).items():
+                  s = str(v).strip()
+                  val = int(s, 0) if s else 0
+                  if val != 0:
+                      bad.append(f'{sec}.{k}={v}')
+          if bad:
+              print('ERROR: non-zero entries in config/rvas.example.json:', bad[:20])
+              sys.exit(1)
+          print('OK: config/rvas.example.json has 0 non-zero RVAs')
+          '@ | python -
+
+      - name: Validate PowerShell installer & packager AST
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($f in @('scripts\install.ps1', 'scripts\package-release.ps1')) {
+              $tok = $null; $err = $null
+              $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tok, [ref]$err)
+              if ($err -and $err.Count -gt 0) {
+                  $err | ForEach-Object { Write-Error "$f L$($_.Extent.StartLineNumber): $($_.Message)" }
+                  exit 1
+              }
+              Write-Host "AST OK: $f"
+          }
+
+      - name: Check all single-role proxy flavors and workspace
+        shell: pwsh
+        env:
+          RUSTFLAGS: "-D warnings"
+        run: |
+          cargo check -p karma-dx12-proxy --no-default-features --features coop,proxy-dxgi
+          cargo check -p karma-dx12-proxy --no-default-features --features coop,proxy-version
+          cargo check -p karma-dx12-proxy --no-default-features --features coop,proxy-asi
+          cargo check -p karma-dx12-proxy --no-default-features --features proxy-dxgi
+          cargo check -p karma-dx12-proxy --no-default-features --features coop-standalone,proxy-dxgi
+          cargo check --workspace
+
+      - name: Run full workspace tests
+        shell: pwsh
+        run: cargo test --workspace -- --test-threads=1
+
+  linux-server-test:
+    name: Linux Server & Relay Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run server, relay & protocol tests
+        run: cargo test -p karma-mp-proto -p karma-relay -p karma-server

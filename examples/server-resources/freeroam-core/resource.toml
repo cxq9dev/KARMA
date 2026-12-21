@@ -1,0 +1,6 @@
+name = "freeroam-core"
+version = "1.0.0"
+author = "KARMA Online"
+description = "Starter freeroam pack with economy, teleport, vehicle spawning, weather/time, inventory, and personal garage."
+entry = "server.lua"
+enabled = true

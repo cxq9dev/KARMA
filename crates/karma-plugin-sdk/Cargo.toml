@@ -1,0 +1,11 @@
+[package]
+name = "karma-plugin-sdk"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Cleanroom C-ABI and safe Rust SDK for authoring native DLL plugins for karma-dx12."
+keywords = ["directx12", "overlay", "plugin-sdk", "ffi", "mod-menu"]
+categories = ["api-bindings", "development-tools::ffi"]
+
+[dependencies]

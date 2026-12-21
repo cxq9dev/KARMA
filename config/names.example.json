@@ -1,0 +1,96 @@
+{
+  "schema_version": 6,
+  "notes": "Cleanroom external catalog names template (Schema v6, backwards-compatible with v1-v5). All hashes and coordinates are intentionally 0 — populate with your own target catalog entries in <KARMA_DIR>/names.json and press Ctrl+F7 to hot-reload live without restarting.",
+  "peds": {
+    "0x0": {
+      "model": "example_ped_model",
+      "name": "Example Character",
+      "category": "npc"
+    }
+  },
+  "vehicles": {
+    "0x0": "Example Vehicle"
+  },
+  "weapons": {
+    "0x0": "Example Weapon"
+  },
+  "outfits": {
+    "0x0": {
+      "name": "Example Outfit",
+      "gender": "U"
+    }
+  },
+  "animations": [
+    {
+      "category": "Dances",
+      "name": "Example Animation",
+      "dict_hash": "0x0",
+      "clip_hash": "0x0",
+      "looped": true,
+      "upper_body": false
+    }
+  ],
+  "wardrobe_items": [
+    {
+      "slot": "hair",
+      "name": "Example Hair Style",
+      "item_hash": "0x0",
+      "cat_hash": "0x0",
+      "gender": "U",
+      "grooming": true
+    }
+  ],
+  "missions": [
+    {
+      "chapter": "Chapter 1",
+      "name": "Example Mission",
+      "description": "Placeholder mission description.",
+      "script_hash": "0x0"
+    }
+  ],
+  "stats": {
+    "0x0": {
+      "name": "Example Stat",
+      "category": "fitness"
+    }
+  },
+  "body_morphs": [
+    {
+      "region": "Body Shape",
+      "name": "Example Body Morph",
+      "expr_hash": "0x0",
+      "min": -1.0,
+      "max": 1.5
+    }
+  ],
+  "tattoos": [
+    {
+      "zone": "Back",
+      "slot": "example_tattoo_slot",
+      "name": "Example Tattoo",
+      "item_hash": "0x0",
+      "cat_hash": "0x0",
+      "gender": "U"
+    }
+  ],
+  "items": [
+    {
+      "category": "Medical & Buffs",
+      "name": "Example Consumable",
+      "desc": "Placeholder consumable description.",
+      "hash": "0x0",
+      "default_qty": 1
+    }
+  ],
+  "locations": [
+    {
+      "category": "Landmarks",
+      "name": "Example Landmark",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "desc": "Placeholder world coordinate."
+    }
+  ],
+  "vehicle_mod_items": {}
+}

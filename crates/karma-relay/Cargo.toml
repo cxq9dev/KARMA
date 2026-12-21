@@ -1,0 +1,20 @@
+[package]
+name = "karma-relay"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+description = "Zero-external-dependency 6-character room-code UDP rendezvous, automatic NAT hole-punch coordinator, and transparent relay server for MYCP v3 / MYRL v1."
+keywords = ["multiplayer", "udp", "relay", "nat-traversal", "rendezvous"]
+categories = ["network-programming", "game-development"]
+
+[lib]
+name = "karma_relay"
+path = "src/lib.rs"
+
+[[bin]]
+name = "karma-relay"
+path = "src/main.rs"
+
+[dependencies]
+karma-mp-proto = { path = "../karma-mp-proto" }

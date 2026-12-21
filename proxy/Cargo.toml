@@ -1,0 +1,43 @@
+[package]
+name = "karma-dx12-proxy"
+version = "4.3.2"
+edition = "2024"
+rust-version = "1.88"
+license-file = "../LICENSE"
+description = "Universal DirectX 12 dxgi.dll drop-in proxy loader for karma-dx12."
+
+[lib]
+name = "dxgi"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[features]
+default = ["coop", "proxy-dxgi"]
+proxy-dxgi = []
+proxy-version = []
+proxy-asi = []
+coop = ["karma-dx12/coop"]
+coop-standalone = ["karma-dx12/coop-standalone"]
+live-verify = ["karma-dx12/live-verify"]
+
+[dependencies]
+karma-dx12 = { path = "..", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D12",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+] }

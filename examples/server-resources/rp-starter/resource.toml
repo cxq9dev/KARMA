@@ -1,0 +1,6 @@
+name = "rp-starter"
+version = "1.0.0"
+author = "KARMA Online"
+description = "Roleplay starter kit with periodic paychecks, SQLite item shop, /me, /ooc, and admin moderation commands."
+entry = "server.lua"
+enabled = true
