@@ -2291,6 +2291,7 @@
     "Hold LB+RB 1s in car to toggle Manual Shift (LB/RB) vs Auto/Weapons!": "车内长按 LB+RB 1秒切换手动换挡 (LB/RB) 与自动/武器！",
     "Hold LB+RB for 1s in a vehicle to toggle Manual Shift (LB/RB) vs Auto/Weapons!": "在载具内长按 LB+RB 1秒，即可切换手动换挡 (LB/RB) 或自动/武器！",
     "Hold LCtrl / C / L3 (0.3s) on foot to enter native Prone crawl instead of Rest!": "步行长按 LCtrl / C / L3（0.3 秒）直接进入原生匍匐而非蹲坐！",
+    "Stays in Prone crawl and keeps your weapons firing (local player only)!": "保持趴下爬行状态，武器可继续射击（仅本地玩家）！",
     "Hold Last Frame": "停在最后一帧",
     "Hold Shift + W in water for turbo swim & zero drowning!": "在水中按住 Shift + W 开启极速游泳且永不溺水！",
     "Hold Shift + W in water for turbo torpedo swim & zero drowning!": "在水中按住 Shift + W 鱼雷式加速游泳，不会淹死！",
