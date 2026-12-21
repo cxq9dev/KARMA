@@ -383,7 +383,8 @@ fn fav_source_tag(sub: SubmenuId) -> &'static str {
         SubmenuId::Rainbomizer | SubmenuId::ChaosRandomizer => "Randomizer",
         SubmenuId::ZombieApocalypse => "Zombies",
         SubmenuId::BodyProfiles | SubmenuId::CriminalProfile | SubmenuId::LiveStatsBrowser => "Karma",
-        SubmenuId::PluginsAndScripts | SubmenuId::Plugins | SubmenuId::Scripts => "Plugins",
+        SubmenuId::PluginsAndScripts => "Tools",
+        SubmenuId::Plugins | SubmenuId::Scripts => "Plugins",
         SubmenuId::CoopOnline
         | SubmenuId::CoopPublicLobbies
         | SubmenuId::CoopPlayers
@@ -8316,20 +8317,6 @@ impl KARMAState {
             SubmenuId::PluginsAndScripts,
             SubmenuId::Plugins,
             SubmenuId::Scripts,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopOnline,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopPublicLobbies,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopPlayers,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopSessionSettings,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopHudChat,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopAdvancedNet,
-            #[cfg(feature = "coop")]
-            SubmenuId::CoopParty,
             SubmenuId::VipNightlifeHub,
         ];
         #[cfg(not(feature = "coop-standalone"))]
@@ -11347,7 +11334,7 @@ impl KARMAState {
             SubmenuId::SettingsDisplay4K => "Display & 4K".into(),
             SubmenuId::WeaponLoadouts => "Ammo & Loadout".into(),
             SubmenuId::SavedWeaponLoadouts => "Saved Loadouts".into(),
-            SubmenuId::PluginsAndScripts => "Plugins".into(),
+            SubmenuId::PluginsAndScripts => "Tools".into(),
             SubmenuId::Plugins => "Native Plugins".into(),
             SubmenuId::Scripts => "Macro Scripts".into(),
             SubmenuId::CoopOnline => "Online".into(),
@@ -26221,8 +26208,13 @@ mod tests {
 
         s.enter_sub(SubmenuId::VehicleLscMods);
         assert!(s.build_items().iter().any(|it| it.label.contains("Max Out Vehicle")));
-        s.enter_sub(SubmenuId::WeaponFunMods);
+        s.enter_sub(SubmenuId::WeaponOptions);
         assert!(s.build_items().iter().any(|it| it.label == "Rapid Fire"));
+        s.enter_sub(SubmenuId::WeaponFunMods);
+        assert!(
+            !s.build_items().iter().any(|it| it.label == "Rapid Fire"),
+            "WeaponFunMods must not duplicate the Rapid Fire control from WeaponOptions"
+        );
 
         // Wave 10: Spooner Maps (Maps/*.json), Scripts, TRUE Rainbomizer & Language UI actions
         s.enter_sub(SubmenuId::SpoonerMaps);
@@ -29393,15 +29385,11 @@ mod tests {
                 "Player",
                 "Vehicle",
                 "Weapons",
-                "Teleport",
                 "World",
-                "Spooner",
-                "Online",
-                "Camera",
-                "Plugins",
-                "Settings",
+                "Camera & Display",
+                "Tools",
             ],
-            "Trainer MainMenu must surface Search & Favourites cleanly at top (exact 12 rows)"
+            "Trainer MainMenu must surface Search, Favourites and six core sections"
         );
         assert!(matches!(
             trainer_items[0].action,
@@ -29431,15 +29419,9 @@ mod tests {
                     "Player",
                     "Vehicle",
                     "Weapons",
-                    "Teleport",
                     "World",
-                    "Spooner",
-                    "Online",
-                    "Camera",
-                    "Visual Filters",
-                    "HUD",
-                    "Plugins",
-                    "Settings",
+                    "Camera & Display",
+                    "Tools",
                 ]
             );
         }
@@ -29542,13 +29524,6 @@ mod tests {
             SubmenuId::SpoonerSpawnVehicles,
             SubmenuId::SpoonerSpawnPeds,
             SubmenuId::SpoonerSettings,
-            SubmenuId::CoopOnline,
-            SubmenuId::CoopPublicLobbies,
-            SubmenuId::CoopPlayers,
-            SubmenuId::CoopParty,
-            SubmenuId::CoopSessionSettings,
-            SubmenuId::CoopHudChat,
-            SubmenuId::CoopAdvancedNet,
             SubmenuId::CameraVisuals,
             SubmenuId::PlayerControls,
             SubmenuId::FpProfiles,
@@ -29579,6 +29554,38 @@ mod tests {
         for sub in expected_core_reachable {
             assert!(visited.contains(&sub), "ORPHAN core submenu unreachable from MainMenu: {sub:?}");
         }
+
+        for coop_sub in [
+            SubmenuId::CoopOnline,
+            SubmenuId::CoopPublicLobbies,
+            SubmenuId::CoopPlayers,
+            SubmenuId::CoopParty,
+            SubmenuId::CoopSessionSettings,
+            SubmenuId::CoopHudChat,
+            SubmenuId::CoopAdvancedNet,
+        ] {
+            assert!(
+                !visited.contains(&coop_sub),
+                "Online-only submenu {coop_sub:?} must not be reachable from the Trainer menu"
+            );
+        }
+        s.run_global_menu_search("Co-Op");
+        assert!(
+            !s.global_search_hits.iter().any(|h| {
+                matches!(
+                    h.sub,
+                    SubmenuId::CoopOnline
+                        | SubmenuId::CoopPublicLobbies
+                        | SubmenuId::CoopPlayers
+                        | SubmenuId::CoopParty
+                        | SubmenuId::CoopSessionSettings
+                        | SubmenuId::CoopHudChat
+                        | SubmenuId::CoopAdvancedNet
+                )
+            }),
+            "Global Search must not surface Online-only menus in the Trainer build"
+        );
+        s.global_search_active = false;
 
         // Chaos & gimmick submenus must be pruned from Core (moved to optional karma_chaos_pack.dll)!
         for pruned_chaos in [
@@ -29640,13 +29647,13 @@ mod tests {
         // 2. Every pruned classic hub stays razor-sharp within its max actionable row budget!
         let hub_budgets: &[(SubmenuId, usize)] = &[
             (SubmenuId::MainMenu, 12),
-            (SubmenuId::PlayerOptions, 19),
+            (SubmenuId::PlayerOptions, 20),
             (SubmenuId::VehicleOptions, 14),
-            (SubmenuId::WeaponOptions, 14),
-            (SubmenuId::WorldOptions, 12),
+            (SubmenuId::WeaponOptions, 15),
+            (SubmenuId::WorldOptions, 13),
             (SubmenuId::CoopOnline, 8),
             (SubmenuId::CameraVisuals, 22),
-            (SubmenuId::PluginsAndScripts, 5),
+            (SubmenuId::PluginsAndScripts, 8),
             (SubmenuId::Settings, 15),
         ];
         for &(sub, max_rows) in hub_budgets {
@@ -29788,14 +29795,11 @@ mod tests {
                 "Player",
                 "Vehicle",
                 "Weapons",
-                "Teleport",
                 "World",
-                "Spooner",
-                "Camera",
-                "Plugins",
-                "Settings",
+                "Camera & Display",
+                "Tools",
             ],
-            "Trainer-Only build must expose exact 11 rows (Search + Favourites at top, zero Online)"
+            "Trainer-Only build must expose Search, Favourites and six core sections (no Online)"
         );
         assert!(
             !items.iter().any(|it| matches!(it.action, Action::OpenSub(SubmenuId::CoopOnline))),
@@ -30747,6 +30751,25 @@ mod tests {
         #[cfg(not(feature = "coop-standalone"))]
         {
             s.menu_favourites.clear();
+            #[cfg(feature = "coop")]
+            {
+                assert_eq!(
+                    s.toggle_favourite_entry(SubmenuId::CoopSessionSettings, "Friendly Fire"),
+                    Some(true)
+                );
+                s.current_sub = SubmenuId::Favourites;
+                let visible_favourites = s.build_items_for(SubmenuId::Favourites);
+                assert!(
+                    !visible_favourites.iter().any(|it| it.label.contains("Friendly Fire")),
+                    "Saved Online favourites must stay hidden from the offline Trainer menu"
+                );
+                assert_eq!(
+                    s.toggle_favourite_entry(SubmenuId::CoopSessionSettings, "Friendly Fire"),
+                    Some(false)
+                );
+                s.current_sub = SubmenuId::MainMenu;
+                s.stack.clear();
+            }
             assert_eq!(s.toggle_favourite_entry(SubmenuId::PlayerOptions, "God Mode"), Some(true));
             assert!(s.is_item_favourited(SubmenuId::PlayerOptions, "God Mode"));
             // Toggling same item removes it cleanly (zero duplicates).

@@ -7,19 +7,13 @@ impl KARMAState {
         let mut items = Vec::with_capacity(24);
         match sub {
             SubmenuId::Settings => {
-                let ui_style_lbl = if self.cfg.modern_ui { "Modern Revamp" } else { "Classic" };
                 items.push(MenuItem::submenu("Display & 4K", SubmenuId::SettingsDisplay4K, "4K Menu Scale (75%-140%), Ultrawide Edge Scaling & HDR nits!", true));
                 items.push(MenuItem::submenu("Controls", SubmenuId::SettingsInput, "Open keybind, controller combo, glyphs, mouse & navigation settings!", true));
-                items.push(MenuItem::submenu("Themes", SubmenuId::SettingsThemes, "16 instant themes: KARMA Classic Cyan, Neon & classic presets!", true));
                 items.push(MenuItem::submenu("Appearance", SubmenuId::SettingsAppearance, "Colours, fonts, position, gradients, banners, previews & tooltips!", true));
                 items.push(MenuItem::submenu("Sound", SubmenuId::SettingsSound, "Volume, mute, audio cue tester & custom WAV folder!", true));
                 #[cfg(not(feature = "coop-standalone"))]
                 items.push(MenuItem::submenu("Persistent & Startup", SubmenuId::SettingsStartupPreset, "Pin persistent cheats under [Persistent] & auto-restore startup presets!", true));
                 items.push(MenuItem::submenu("About", SubmenuId::SettingsAbout, "KARMA version badge, build edition, Discord & Fluxer community!", true));
-                #[cfg(not(feature = "coop-standalone"))]
-                if self.cfg.developer_mode {
-                    items.push(MenuItem::submenu("Developer Tools", SubmenuId::EngineTools, "Frame cap, screenshots, Session Info, Memory Scanner & Diagnostics!", true));
-                }
                 items.push(MenuItem::sep("---Preferences---"));
                 items.push(MenuItem::slider(
                     "Language",
@@ -28,7 +22,6 @@ impl KARMAState {
                     "Switch UI language live via karmaStuff/languages/*.json!",
                     true,
                 ));
-                items.push(MenuItem::slider("UI Style", ui_style_lbl.into(), Action::ToggleModernUi, "Switch between Modern Revamp glass cards and Classic KARMA style!", true));
                 items.push(MenuItem::toggle(
                     "Remember Last Page",
                     self.cfg.remember_last_menu,
@@ -246,7 +239,6 @@ impl KARMAState {
                     ));
                     if has_trainer {
                         items.push(MenuItem::sep("---Custom Bindings---"));
-                        items.push(MenuItem::submenu("FreeCam Keybinds", SubmenuId::SettingsFreeCamBinds, "Rebind FreeCam movement, Up/Down, Turbo & Quick Toggle!", true));
                         items.push(MenuItem::submenu("Custom Keybinds", SubmenuId::SettingsCustomBinds, "Bind custom hotkeys for Ragdoll, No-Clip, God Mode, TP & Repair!", true));
                     }
                 }
@@ -328,9 +320,9 @@ impl KARMAState {
                 );
                 #[cfg(all(feature = "coop", not(feature = "coop-standalone")))]
                 let (about_sep, about_edition, about_desc) = (
-                    "---KARMA DX12---",
-                    "KARMA DX12 (Trainer + Online)",
-                    "Installed KARMA DX12 version — check Discord for the latest updates!",
+                    "---KARMA DX12 Trainer---",
+                    "KARMA DX12 Trainer (Offline)",
+                    "Installed KARMA DX12 Trainer version — offline gameplay menu and tools.",
                 );
                 items.push(MenuItem::sep(about_sep));
                 items.push(MenuItem::tag(
@@ -358,7 +350,6 @@ impl KARMAState {
                     true,
                 ));
                 items.push(MenuItem::option("Reload Language Packs", Action::ReloadLanguages, "Rescans karmaStuff/languages/*.json live without restarting!", true));
-                items.push(MenuItem::option("Save Config", Action::SaveConfigNow, "Write karmaStuff/karmaConfig.ini immediately!", true));
             }
 
             SubmenuId::SettingsDisplay4K => {
@@ -458,8 +449,6 @@ impl KARMAState {
             }
 
             SubmenuId::SettingsThemes => {
-                let ui_style_lbl = if self.cfg.modern_ui { "Modern Revamp" } else { "Classic" };
-                items.push(MenuItem::slider("UI Style", ui_style_lbl.into(), Action::ToggleModernUi, "Switch between Modern Revamp (rounded glass cards & pill highlights) and Classic KARMA", true));
                 items.push(MenuItem::option("Save Current Theme As... (.ini)", Action::OpenTextPrompt(TextPromptKind::SaveCustomTheme), "Export your custom colours & fonts to karmaStuff/Themes/", true));
                 if !self.custom_themes.is_empty() {
                     items.push(MenuItem::sep("---Saved Custom Themes---"));

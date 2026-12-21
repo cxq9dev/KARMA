@@ -631,7 +631,6 @@ impl KARMAState {
                     items.push(MenuItem::toggle("Night Vision", self.native_nightvision, Action::ToggleNativeNightVision, "Hardware engine night-vision goggles mode!", true));
                     items.push(MenuItem::toggle("Thermal Vision", self.native_thermalvision, Action::ToggleNativeThermalVision, "Hardware engine FLIR thermal heat-vision mode!", true));
                     items.push(MenuItem::slider("Live Camera FOV", fov_lbl, Action::AdjustCameraFov, "Vertical FOV (20-115 deg, 0 = Default; auto-pauses during cutscenes & phone)!", true));
-                    items.push(MenuItem::slider("World LOD Scale", format!("{:.2}x", self.lod_scale), Action::AdjustLodScale, "Scale world draw distance (0.10x Max FPS - 1.00x Default - 3.00x Ultra)!", true));
                     items.push(MenuItem::toggle(
                         "Disable Vignette",
                         self.disable_vignette,
@@ -704,6 +703,7 @@ impl KARMAState {
                     items.push(MenuItem::slider("Host PerfMon", pm_label.into(), Action::CyclePerfmonWindow, "Show or hide the top-left Win32 PerfMon overlay", true));
                 }
                 items.push(MenuItem::toggle("Display Clock", self.cfg.display_clock, Action::ToggleDisplayClock, "Digital clock HUD in top-right", true));
+                items.push(MenuItem::toggle("24-Hour Format", self.cfg.clock_24h, Action::ToggleClock24h, "Switch between 24h and AM/PM clock display", true));
                 items.push(MenuItem::toggle("Analogue Clock Face", self.cfg.display_analogue_clock, Action::ToggleAnalogueClock, "Classic KARMA circular analogue watch face", true));
                 if has_trainer {
                     items.push(MenuItem::toggle("Digital Speedometer", self.cfg.display_speedo, Action::ToggleDisplaySpeedo, "Bottom-right MPH / KM/H speedometer gauge", true));
@@ -732,7 +732,6 @@ impl KARMAState {
                 items.push(MenuItem::toggle("Feed Notifications", self.cfg.show_notifications, Action::ToggleShowNotifications, "Show classic bottom-left feed popups", true));
                 items.push(MenuItem::toggle("Startup Welcome Toast", self.cfg.startup_toast, Action::ToggleStartupToast, "Show 7s loaded toast on launch (OFF = zero frame-0 GPU submit for Frame Gen / Smooth Motion)", true));
                 items.push(MenuItem::toggle("Instructional Buttons", self.cfg.show_instructional, Action::ToggleShowInstructional, "Show bottom-right Select / Back / Exit legend", true));
-                items.push(MenuItem::toggle("Show Description Bar", self.cfg.show_description_bar, Action::ToggleShowDescriptionBar, "Optional tooltip box under menu footer (OFF = pure 1:1 KARMA)", true));
             }
 
             _ => return None,

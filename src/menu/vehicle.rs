@@ -260,7 +260,6 @@ impl KARMAState {
                 items.push(MenuItem::sep("---Fuel & Wash---"));
                 items.push(MenuItem::tag("Fuel Tank", fuel_str, "Live vehicle fuel tank level readout", true));
                 items.push(MenuItem::option("Refill Fuel (100%)", Action::RefillVehicleFuel, "Tops up main fuel tank & auxiliary fuel tanks immediately!", true));
-                items.push(MenuItem::toggle("Infinite Fuel", self.veh_inf_fuel, Action::ToggleVehInfFuel, "Continuously locks real-time vehicle fuel tanks at 100%!", true));
                 items.push(MenuItem::slider("Fuel Burn Rate", format!("{:.1}x", self.veh_fuel_rate), Action::AdjustVehFuelRate, "Fuel consumption scale (0.0x Zero Burn - 5.0x)", true));
                 items.push(MenuItem::option("Super Wash", Action::SuperWashVehicle, "Wipes dirt, mud, blood & snow layers cleanly off vehicle!", true));
                 items.push(MenuItem::sep("---Braking & Downforce---"));

@@ -105,52 +105,21 @@ impl KARMAState {
                         true,
                     ));
                     items.push(MenuItem::submenu(
-                        "Teleport",
-                        SubmenuId::TeleportOptions,
-                        "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
                         "World",
                         SubmenuId::WorldOptions,
                         "Time, weather, snow, traffic & peds, area cleanup, water level & missions.",
                         true,
                     ));
                     items.push(MenuItem::submenu(
-                        "Spooner",
-                        SubmenuId::ObjectSpooner,
-                        "Spawn, move, attach, save & load props, stunt maps and custom world scenes.",
-                        true,
-                    ));
-                    #[cfg(feature = "coop")]
-                    items.push(MenuItem::submenu(
-                        "Online",
-                        SubmenuId::CoopOnline,
-                        "Host or join Co-Op rooms with shared world sync, lobbies, chat & party modes.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
-                        "Camera",
+                        "Camera & Display",
                         SubmenuId::CameraVisuals,
                         "First-person, Photo Mode, FreeCam, Dolly Cam, visual filters & HUD.",
                         true,
                     ));
-                    let ps_cnt = crate::plugins::loaded_count() + crate::scripts::list_scripts().len();
-                    let ps_lbl = if ps_cnt == 0 {
-                        "Plugins".to_owned()
-                    } else {
-                        format!("Plugins ({ps_cnt})")
-                    };
                     items.push(MenuItem::submenu(
-                        &ps_lbl,
+                        "Tools",
                         SubmenuId::PluginsAndScripts,
-                        "Load native DLL plugins (incl. optional addons) and run automation scripts.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
-                        "Settings",
-                        SubmenuId::Settings,
-                        "Display & 4K, controls, themes, appearance, sound, languages & About.",
+                        "Open Spooner, settings, plugins and scripts.",
                         true,
                     ));
                 } else {
@@ -193,74 +162,23 @@ impl KARMAState {
                         true,
                     ));
                     items.push(MenuItem::submenu(
-                        "Teleport",
-                        SubmenuId::TeleportOptions,
-                        "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
                         "World",
                         SubmenuId::WorldOptions,
                         "Time, weather, snow, traffic & peds, area cleanup, water level & missions.",
                         true,
                     ));
                     items.push(MenuItem::submenu(
-                        "Spooner",
-                        SubmenuId::ObjectSpooner,
-                        "Spawn, move, attach, save & load props, stunt maps and custom world scenes.",
-                        true,
-                    ));
-                    #[cfg(feature = "coop")]
-                    items.push(MenuItem::submenu(
-                        "Online",
-                        SubmenuId::CoopOnline,
-                        "Host or join Co-Op rooms with shared world sync, lobbies, chat & party modes.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
-                        "Camera",
+                        "Camera & Display",
                         SubmenuId::CameraVisuals,
                         "Live DirectX 12 screen filters, colour grading, FPS bar, clocks & crosshairs.",
                         true,
                     ));
                     items.push(MenuItem::submenu(
-                        "Visual Filters",
-                        SubmenuId::VisionHax,
-                        "16 live DirectX 12 screen filters + Exposure, Contrast & Saturation.",
-                        true,
-                    ));
-                    items.push(MenuItem::submenu(
-                        "HUD",
-                        SubmenuId::HudOptions,
-                        "Live FPS, stats bar, clocks, cinematic bars & custom crosshairs.",
-                        true,
-                    ));
-                    let p_cnt = crate::plugins::loaded_count();
-                    let p_lbl = if p_cnt == 0 {
-                        "Plugins".to_owned()
-                    } else {
-                        format!("Plugins ({p_cnt})")
-                    };
-                    items.push(MenuItem::submenu(
-                        &p_lbl,
+                        "Tools",
                         SubmenuId::PluginsAndScripts,
-                        "Load, reload & run native Rust DLL plugins from karmaStuff/plugins/*.dll.",
+                        "Open Spooner, settings, plugins and scripts.",
                         true,
                     ));
-                    items.push(MenuItem::submenu(
-                        "Settings",
-                        SubmenuId::Settings,
-                        "Themes, colours, fonts, 4K scaling, sounds, controls, languages & About.",
-                        true,
-                    ));
-                    if self.cfg.developer_mode {
-                        items.push(MenuItem::submenu(
-                            "Developer Tools",
-                            SubmenuId::EngineTools,
-                            "Live Memory Scanner, FPS Cap, PNG Screenshot, Hot-Reload & Diagnostics.",
-                            true,
-                        ));
-                    }
                 }
             }
 
@@ -279,6 +197,21 @@ impl KARMAState {
                     let mut source_cache: Vec<(SubmenuId, Vec<MenuItem>)> = Vec::new();
                     for (idx, fav) in self.menu_favourites.iter().enumerate() {
                         let target_sub = SubmenuId::from_stable_key(&fav.sub_key);
+                        #[cfg(not(feature = "coop-standalone"))]
+                        if matches!(
+                            target_sub,
+                            Some(
+                                SubmenuId::CoopOnline
+                                    | SubmenuId::CoopPublicLobbies
+                                    | SubmenuId::CoopPlayers
+                                    | SubmenuId::CoopSessionSettings
+                                    | SubmenuId::CoopHudChat
+                                    | SubmenuId::CoopAdvancedNet
+                                    | SubmenuId::CoopParty
+                            )
+                        ) {
+                            continue;
+                        }
                         let sub_tag = target_sub
                             .map(fav_source_tag)
                             .unwrap_or("Menu");
@@ -366,6 +299,27 @@ impl KARMAState {
                 let loaded = crate::plugins::loaded_plugins_summary();
                 let scripts = crate::scripts::list_scripts();
                 let running = crate::scripts::running_scripts();
+                items.push(MenuItem::sep("---Tools---"));
+                items.push(MenuItem::submenu(
+                    "Spooner",
+                    SubmenuId::ObjectSpooner,
+                    "Spawn, move, attach, save & load props, stunt maps and custom world scenes.",
+                    true,
+                ));
+                items.push(MenuItem::submenu(
+                    "Settings",
+                    SubmenuId::Settings,
+                    "Display & 4K scale, controls, themes, appearance, sound, languages & About.",
+                    true,
+                ));
+                if self.cfg.developer_mode {
+                    items.push(MenuItem::submenu(
+                        "Developer Tools",
+                        SubmenuId::EngineTools,
+                        "Frame cap, screenshots, Session Info, Memory Scanner & Diagnostics!",
+                        true,
+                    ));
+                }
                 items.push(MenuItem::sep("---Plugins & Scripts---"));
                 items.push(MenuItem::submenu(
                     &format!("Native Plugins ({})", loaded.len()),

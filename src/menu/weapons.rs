@@ -8,6 +8,12 @@ impl KARMAState {
         match sub {
             SubmenuId::WeaponOptions => {
                 items.push(MenuItem::submenu(
+                    "Teleport",
+                    SubmenuId::TeleportOptions,
+                    "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
+                    true,
+                ));
+                items.push(MenuItem::submenu(
                     "Weapon Locker",
                     SubmenuId::WeaponBrowser,
                     "Browse, search & filter all live firearms by category and equip in 1 click!",
@@ -345,13 +351,8 @@ impl KARMAState {
                     true,
                 ));
                 items.push(MenuItem::sep("---Fire Rate, Damage & Ammo---"));
-                items.push(MenuItem::toggle("Rapid Fire", self.wep_engine_rapid_fire, Action::ToggleEngineRapidFire, "Scales weapon fire rate (cleanly restores original rates when OFF)!", true));
-                items.push(MenuItem::slider("Rapid Fire Multiplier", format!("{:.1}x", self.wep_engine_rapid_fire_mult), Action::AdjustEngineRapidFireMult, "Fire-rate multiplier for Rapid Fire (1.5x - 10.0x)!", true));
-                items.push(MenuItem::toggle("One-Hit Kill", self.wep_one_hit, Action::ToggleOneHitKill, "1000x weapon damage multiplier (restores normal damage when OFF)!", true));
                 items.push(MenuItem::option("Instant Refill Ammo", Action::InstantRefillWeaponAmmo, "Instantly tops up your active weapon clip & reserve ammo!", true));
                 items.push(MenuItem::sep("---Bullet & Fire FX---"));
-                items.push(MenuItem::toggle("Explosive Ammo", self.wep_explosive, Action::ToggleExplosiveBullets, "Spawns a live explosion at your shot impact point when firing!", true));
-                items.push(MenuItem::toggle("Fire Ammo", self.wep_fire, Action::ToggleFireAmmo, "Ignites a live fire patch at your shot impact point when firing!", true));
                 items.push(MenuItem::toggle("Explosive Melee", self.wep_explosive_melee, Action::ToggleExplosiveMelee, "Melee swings detonate an explosive shockwave ahead (player blast-proof)!", true));
                 items.push(MenuItem::option("Start Fire At Crosshair (20s)", Action::StartWorldFireCrosshair, "Ignites a timed 20s fire at the exact surface under your crosshair!", true));
                 items.push(MenuItem::option("Extinguish Self & Nearby Fire", Action::ExtinguishNearbyFire, "Extinguishes fire on player, vehicle & nearby peds/cars within 16m!", true));

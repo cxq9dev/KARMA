@@ -7,6 +7,12 @@ impl KARMAState {
         let mut items = Vec::with_capacity(24);
         match sub {
             SubmenuId::PlayerOptions => {
+                items.push(MenuItem::submenu(
+                    "Teleport",
+                    SubmenuId::TeleportOptions,
+                    "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
+                    true,
+                ));
                 items.push(MenuItem::sep("---Character & Progression---"));
                 items.push(MenuItem::submenu(
                     "Wardrobe",
@@ -41,7 +47,7 @@ impl KARMAState {
                 items.push(MenuItem::submenu(
                     "Animations",
                     SubmenuId::PlayerAnimations,
-                    "Animation player, walk styles, peds & bodyguards, stances & carry!",
+                    "Animation player, walk styles, stances & carry!",
                     true,
                 ));
                 items.push(MenuItem::submenu(
@@ -196,7 +202,6 @@ impl KARMAState {
                     true,
                 ));
                 items.push(MenuItem::option("Spawn Random Prop Above Crosshair", Action::SpawnRandomPropAtCrosshair, "Drops a random dynamic world prop 2.5m above your crosshair target!", true));
-                items.push(MenuItem::option("Orbital Strike At Crosshair", Action::OrbitalStrikeAtCrosshair, "Drops a 5-stage sky-to-ground orbital beam directly on your crosshair!", true));
                 items.push(MenuItem::option("Hulk Ground Slam Now", Action::HulkGroundSlamNow, "Blasts a 44m shockwave ring launching nearby cars & NPCs skyward!", true));
                 items.push(MenuItem::toggle("Hulk Slam Hotkey (Space+E / LB+X)", self.hulk_slam_loop, Action::ToggleHulkSlamLoop, "Press Space+E or LB+X on foot anytime to unleash a Hulk Ground Slam!", true));
                 items.push(MenuItem::toggle("Grapple / Web Pull (Hold G / LB+RB)", self.grapple_pull_mode, Action::ToggleGrapplePull, "Hold G or LB+RB to zip/swing rapidly along your crosshair vector!", true));
@@ -2938,12 +2943,6 @@ impl KARMAState {
                     "Walk & Movement Styles",
                     SubmenuId::WalkStyles,
                     "Combat Walk/Jog/Sprint, Named NPC Walk Styles, Copy Nearest NPC Walk & Search!",
-                    true,
-                ));
-                items.push(MenuItem::submenu(
-                    "Peds & Bodyguards",
-                    SubmenuId::PedSpawner,
-                    "Spawn NPCs, Armed Defenders/Attackers, Pet Companion, Wave Arena & Squad AI!",
                     true,
                 ));
                 let move_lbl = MOVEMENT_STYLE_LABELS[(self.movement_clipset_style as usize) % MOVEMENT_STYLE_LABELS.len()];

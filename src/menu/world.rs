@@ -8,6 +8,12 @@ impl KARMAState {
         match sub {
             SubmenuId::WorldOptions => {
                 items.push(MenuItem::submenu(
+                    "Teleport",
+                    SubmenuId::TeleportOptions,
+                    "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
+                    true,
+                ));
+                items.push(MenuItem::submenu(
                     "Time",
                     SubmenuId::TimeOptions,
                     "World clock, pause sun, real-time sync, slow-mo & turbo speed!",
@@ -388,9 +394,6 @@ impl KARMAState {
                     items.push(MenuItem::slider("Bullet Time Scale", format!("{:.2}x", self.bullet_time_scale), Action::AdjustBulletTimeScale, "Target timescale while aiming (0.15x - 0.75x)", true));
                     items.push(MenuItem::option("Reset Game Speed", Action::ResetGameSpeed, "Restore normal 1.00x real-time speed", true));
                 }
-                items.push(MenuItem::sep("---Clock HUD---"));
-                items.push(MenuItem::toggle("Display Clock", self.cfg.display_clock, Action::ToggleDisplayClock, "Digital clock in top-right", true));
-                items.push(MenuItem::toggle("24-Hour Format", self.cfg.clock_24h, Action::ToggleClock24h, "Switch between 24h and AM/PM clock display", true));
             }
 
             SubmenuId::WaterSeaLevel => {
