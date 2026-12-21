@@ -1933,7 +1933,8 @@ impl Default for KARMAConfig {
             gradients: t.gradients,
             rainbow_mode: t.rainbow,
             thin_line_over_footer: t.thin_line_over_footer,
-            titlebox: t.titlebox,
+            // Requested first-install look: Classic UI style with the Obsidian Black title box.
+            titlebox: Rgba::new(12, 12, 16, 255),
             bg: t.bg,
             titletext: t.titletext,
             optiontext: t.optiontext,
@@ -1998,7 +1999,7 @@ impl Default for KARMAConfig {
             ped_density: 1.0,
             veh_density: 1.0,
             proxy_log_enabled: true,
-            modern_ui: true,
+            modern_ui: false,
             gravity_gun_dist: 8.5,
             gravity_gun_force: 65.0,
             gravity_gun_include_props: true,
