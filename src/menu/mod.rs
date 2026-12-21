@@ -22873,6 +22873,12 @@ impl KARMAState {
                     self.combat_walk = false;
                     self.sync_hook_loops();
                 }
+                // Sub-Motion Style overrides the motion type inside the previous archetype; reset
+                // it BEFORE swapping archetypes so a stale override cannot distort the new gait.
+                if self.movement_clipset_style != 0 {
+                    self.movement_clipset_style = 0;
+                    let _ = hook::enqueue(MainThreadCmd::SetMovementClipSetStyle(0));
+                }
                 let _ = hook::enqueue(MainThreadCmd::ApplyNpcWalkArchetype(arch_hash));
                 let lbl = hook::walk_style_catalog_snapshot()
                     .into_iter()
@@ -27575,7 +27581,21 @@ mod tests {
         assert!(ws.iter().any(|it| it.label.starts_with("Scan All NPC Walk Styles")));
         assert!(ws.iter().any(|it| it.label == "Search Walk Styles..."));
         assert!(ws.iter().any(|it| it.label == "Sub-Motion Style (Within Archetype)"));
+        // Applying an NPC walk archetype cancels Combat Walk (Action Mode would mask the gait)
+        // AND resets any stale Sub-Motion Style override from the previous archetype!
+        s.execute(Action::ToggleCombatWalk, 0);
+        assert!(s.combat_walk);
+        s.movement_clipset_style = 2;
+        s.execute(Action::ApplyNpcWalkArchetype(0x12345678), 0);
+        assert!(!s.combat_walk);
+        assert_eq!(s.movement_clipset_style, 0);
+        assert_eq!(
+            hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
+            0
+        );
         // Applying/copying an NPC walk style cancels Combat Walk (Action Mode would mask the gait).
+        s.execute(Action::ToggleCombatWalk, 0);
+        assert!(s.combat_walk);
         s.execute(Action::CopyNearestNpcWalkStyle, 0);
         assert!(!s.combat_walk);
         assert_eq!(

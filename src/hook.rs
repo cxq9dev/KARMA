@@ -19292,6 +19292,27 @@ fn log_veh_spawn_breadcrumb(msg: &str) {
     }
 }
 
+/// Appends one generic KARMA diagnostic breadcrumb (`[KARMA] ...`) to `karma_proxy.log`
+/// when `proxy_log_enabled` is ON (used for Walk Styles / Combat Walk / inventory diagnostics
+/// so they are not mislabeled with the `[KARMA VehSpawn]` vehicle-spawn prefix).
+fn log_diag_breadcrumb(msg: &str) {
+    if !crate::proxy_log_enabled() {
+        return;
+    }
+    let stuff = crate::config::resolve_stuff_dir();
+    let _ = std::fs::create_dir_all(&stuff);
+    let path = stuff.join("karma_proxy.log");
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let _ = writeln!(f, "[KARMA] {msg}");
+        let _ = f.flush();
+    }
+}
+
 /// Pure guard matching `0x04db6340`'s exact pool-type `2` (`CVehicle`) entity-ID validation
 /// required before invoking `CVehicle::SetPopType` (`0x00cb6f80`) so the vehicle ECS component
 /// lookup inside `SetPopType` can never observe a non-vehicle entity ID.
@@ -30940,7 +30961,7 @@ fn apply_remove_all_weapons_pass(
                 .collect::<Vec<_>>()
                 .join(",")
         };
-        log_veh_spawn_breadcrumb(&format!(
+        log_diag_breadcrumb(&format!(
             "[REMOVE-ALL-WEPS] pass={} invs={} removed={} carried_before={}({}) carried_after={}({}) tx=0x{tx_out:x}",
             if schedule_retry { "init" } else if clear_granted_history { "final" } else { "retry" },
             invs.len(),
@@ -100965,11 +100986,14 @@ fn enumerate_supported_loco_motion_types(
 /// Feature #7: Applies or resets live ped locomotion / movement styles via the real `LocoController`
 /// Blackboard API (`set_ped_movement_style` / `reset_ped_movement_style`, strictly main-thread safe!).
 fn apply_set_movement_clipset_style(base: u64, rvas: &RvaTable, style: u8) {
-    ACTIVE_CLIPSET_STYLE.store(style, Ordering::Relaxed);
+    let prev_style = ACTIVE_CLIPSET_STYLE.load(Ordering::Relaxed);
     let Some(ped) = read_local_ped(base, rvas) else {
+        // Remember menu intent; the game will apply it once a valid ped is available.
+        ACTIVE_CLIPSET_STYLE.store(style, Ordering::Relaxed);
         return;
     };
     if style == 0 {
+        ACTIVE_CLIPSET_STYLE.store(0, Ordering::Relaxed);
         if rvas.fn_reset_ped_movement_style != 0 {
             let reset_fn: extern "system" fn(u64) =
                 unsafe { std::mem::transmute((base + rvas.fn_reset_ped_movement_style) as usize) };
@@ -100979,17 +101003,21 @@ fn apply_set_movement_clipset_style(base: u64, rvas: &RvaTable, style: u8) {
         return;
     }
     if rvas.fn_set_ped_movement_style == 0 {
+        ACTIVE_CLIPSET_STYLE.store(prev_style, Ordering::Relaxed);
         return;
     }
     let (_arch, supported) = enumerate_supported_loco_motion_types(base, rvas, ped);
     LAST_LOCO_SUPPORTED_COUNT.store(supported.len(), Ordering::Relaxed);
     if supported.is_empty() {
+        // Nothing applied: never leave the menu thinking a sub-motion style is active.
+        ACTIVE_CLIPSET_STYLE.store(prev_style, Ordering::Relaxed);
         return;
     }
     let target_hash = supported[((style as usize) - 1) % supported.len()];
     let set_fn: extern "system" fn(u64, u32) =
         unsafe { std::mem::transmute((base + rvas.fn_set_ped_movement_style) as usize) };
     set_fn(ped, target_hash);
+    ACTIVE_CLIPSET_STYLE.store(style, Ordering::Relaxed);
     ACTIVE_LOCO_STYLE_HASH.store(target_hash, Ordering::Relaxed);
 }
 
@@ -101284,27 +101312,26 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
     };
 
     if !active {
-        // Never clear `COMBAT_WALK_WAS_ACTIVE` before actually restoring: the hook only calls
-        // this function while the loop is ON or `WAS_ACTIVE` is still true. If cleanup is
-        // deferred (lock contention), keeping the flag set guarantees a retry on the next tick
-        // instead of stranding the player in permanent Action Mode / InCombat locomotion!
-        let Ok(mut st) = COMBAT_WALK_STATE.try_lock() else {
-            return;
+        // Never clear `COMBAT_WALK_WAS_ACTIVE` before the restore actually completed: the hook
+        // only calls this function while the loop is ON or `WAS_ACTIVE` is still true. If cleanup
+        // is deferred (lock contention / poisoned lock / panic), keeping the flag set guarantees
+        // a retry on the next tick instead of stranding the player in permanent Action Mode!
+        let mut st = match COMBAT_WALK_STATE.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return,
         };
         let was_active = COMBAT_WALK_WAS_ACTIVE.load(Ordering::Relaxed);
-        let has_pending_restore = st.saved_wep_comp != 0
-            || st.ws_ref_loco_ctrl != 0
-            || st.saved_flag14_bit.is_some();
+        let had_saved_wep = st.saved_wep_comp;
+        let had_saved_ws = st.ws_ref_loco_ctrl;
+        let had_saved_bit = st.saved_flag14_bit;
+        let has_pending_restore = had_saved_wep != 0 || had_saved_ws != 0 || had_saved_bit.is_some();
         if !was_active && !has_pending_restore {
             COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
             COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
             COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
             return;
         }
-        COMBAT_WALK_WAS_ACTIVE.store(false, Ordering::Relaxed);
-        COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
-        COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
-        COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
         let ped_opt = read_local_ped(base, rvas);
         let ent_id_opt = ped_opt
             .and_then(|p| trainer::safe_read::<u32>((p + rvas.ped_entity_id) as usize))
@@ -101376,6 +101403,22 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
                 }
             }
         }
+        COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
+        COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
+        COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
+        let restored_wc = if cur_wep_comp > 0x10000 {
+            cur_wep_comp
+        } else {
+            had_saved_wep
+        };
+        COMBAT_WALK_WAS_ACTIVE.store(false, Ordering::Release);
+        if crate::proxy_log_enabled() {
+            log_diag_breadcrumb(&format!(
+                "[COMBAT_WALK] off was_active={was_active} restored_wep=0x{restored_wc:x} restored_flag14_bit={had_saved_bit:?} restored_ws_ref=0x{had_saved_ws:x} timers_eid_present={} ped_present={}",
+                ent_id_opt.is_some(),
+                ped_opt.is_some()
+            ));
+        }
         return;
     }
 
@@ -101422,8 +101465,10 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
     };
     let need_timer_refresh = should_refresh_combat_walk_timers(entered, cur_charge, tick);
 
-    let Ok(mut st) = COMBAT_WALK_STATE.try_lock() else {
-        return;
+    let mut st = match COMBAT_WALK_STATE.try_lock() {
+        Ok(g) => g,
+        Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+        Err(std::sync::TryLockError::WouldBlock) => return,
     };
     let need_reapply = entered
         || !is_action_before
@@ -101540,7 +101585,7 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
         COMBAT_WALK_COND_DIAG.store(cond_ok, Ordering::Relaxed);
         COMBAT_WALK_CHARGE_BITS.store(charge_after.to_bits(), Ordering::Relaxed);
 
-        if entered && crate::proxy_log_enabled() {
+        if (entered || need_reapply) && crate::proxy_log_enabled() {
             let end_t = trainer::safe_read::<u32>((wep_comp + end_t_off) as usize).unwrap_or(0);
             let flg14 = trainer::safe_read::<u8>((wep_comp + flg14_off) as usize).unwrap_or(0);
             let ws0_flag = if loco_ctrl > 0x10000 {
@@ -101553,8 +101598,8 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
             } else {
                 0
             };
-            log_veh_spawn_breadcrumb(&format!(
-                "[COMBAT_WALK] on=true is_action={is_action_after} cond={cond_ok} charge={charge_after:.1} end_t=0x{end_t:08x} flg14=0x{flg14:02x} ws0_flag={ws0_flag} ws0_ref={ws0_ref}"
+            log_diag_breadcrumb(&format!(
+                "[COMBAT_WALK] on=true entered={entered} reapplied={need_reapply} is_action={is_action_after} cond={cond_ok} charge={charge_after:.1} end_t=0x{end_t:08x} flg14=0x{flg14:02x} ws0_flag={ws0_flag} ws0_ref={ws0_ref}"
             ));
         }
     }
@@ -102097,6 +102142,7 @@ fn scan_human_npc_walk_styles(base: u64, rvas: &RvaTable, force: bool) -> usize 
     let mut special_idx = 0usize;
     let mut scan_log = Vec::<String>::new();
     let should_log = crate::proxy_log_enabled() && !WALK_STYLE_CATALOG_SCANNED.load(Ordering::Relaxed);
+    let log_details = should_log && crate::config::developer_mode();
 
     let mt_lut_indices = collect_valid_motion_type_lut_indices(base, rvas);
     let mut pairs: Vec<(u32, (u64, Vec<String>, Vec<String>))> = map.into_iter().collect();
@@ -102123,7 +102169,7 @@ fn scan_human_npc_walk_styles(base: u64, rvas: &RvaTable, force: bool) -> usize 
         } else {
             tags.push_str(" walk");
         }
-        if should_log && scan_log.len() < 128 {
+        if log_details {
             let fb_h = trainer::safe_read::<u32>((ap + fb_name_off) as usize).unwrap_or(0);
             let def_mt = trainer::safe_read::<u32>((ap + def_mt_off) as usize).unwrap_or(0);
             let gm = trainer::safe_read::<u8>((ap + gm_off) as usize).unwrap_or(0);
@@ -102180,11 +102226,18 @@ fn scan_human_npc_walk_styles(base: u64, rvas: &RvaTable, force: bool) -> usize 
         {
             let _ = writeln!(
                 f,
-                "[LOCO_ARCH_SCAN] total_mgr_archs={total_mgr_archs} human_archs={} roots={human_roots:08x?}",
+                "[KARMA] [LOCO_ARCH_SCAN] total_mgr_archs={total_mgr_archs} human_archs={} roots={human_roots:08x?}",
                 entries.len()
             );
             for line in &scan_log {
-                let _ = writeln!(f, "{line}");
+                let _ = writeln!(f, "[KARMA] {line}");
+            }
+            if !log_details {
+                let _ = writeln!(
+                    f,
+                    "[KARMA] [LOCO_ARCH_SCAN] per-archetype details suppressed ({} entries); enable Developer Mode for the full dump.",
+                    entries.len()
+                );
             }
             let _ = f.flush();
         }
@@ -102201,6 +102254,10 @@ fn scan_human_npc_walk_styles(base: u64, rvas: &RvaTable, force: bool) -> usize 
 
 fn apply_npc_walk_archetype(base: u64, rvas: &RvaTable, target_arch_hash: u32) {
     if target_arch_hash == 0 || rvas.fn_loco_lookup_archetype == 0 {
+        return;
+    }
+    // Never force a human walk archetype onto an animal/bird player model.
+    if IS_ANIMAL_PLAYER.load(Ordering::Relaxed) {
         return;
     }
     let lookup_arch: extern "system" fn(u32) -> u64 =
@@ -102242,7 +102299,7 @@ fn apply_npc_walk_archetype(base: u64, rvas: &RvaTable, target_arch_hash: u32) {
     LIVE_WALK_ARCH_HASH.store(live, Ordering::Relaxed);
     if crate::proxy_log_enabled() {
         let hook_ok = LOCO_EVAL_CTX_INSTALLED.load(Ordering::Relaxed);
-        log_veh_spawn_breadcrumb(&format!(
+        log_diag_breadcrumb(&format!(
             "[WALK] apply requested=0x{target_arch_hash:08x} live=0x{live:08x} hook_installed={hook_ok}"
         ));
     }
@@ -102256,6 +102313,9 @@ fn step_maintain_applied_walk_archetype(base: u64, rvas: &RvaTable) {
     if IS_ANIMAL_PLAYER.load(Ordering::Relaxed) {
         LOCAL_PLAYER_LOCO_CTRL.store(0, Ordering::Release);
         return;
+    }
+    if !LOCO_EVAL_CTX_INSTALLED.load(Ordering::Relaxed) {
+        install_loco_eval_ctx_hook(base, rvas);
     }
     let Some(ped) = read_local_ped(base, rvas) else {
         LOCAL_PLAYER_LOCO_CTRL.store(0, Ordering::Release);
@@ -102282,6 +102342,8 @@ fn step_maintain_applied_walk_archetype(base: u64, rvas: &RvaTable) {
 /// exact vanilla default (works seamlessly even across protagonist / skin swaps!) and uninstalls
 /// the lazy 5-byte `IsNPC` eval-context hook so zero bytes remain patched.
 fn apply_reset_npc_walk_archetype(base: u64, rvas: &RvaTable) {
+    let prev_clipset = ACTIVE_CLIPSET_STYLE.load(Ordering::Relaxed);
+    let prev_loco_hash = ACTIVE_LOCO_STYLE_HASH.load(Ordering::Relaxed);
     APPLIED_WALK_ARCH_HASH.store(0, Ordering::Release);
     uninstall_loco_eval_ctx_hook();
     ACTIVE_CLIPSET_STYLE.store(0, Ordering::Relaxed);
@@ -102320,10 +102382,8 @@ fn apply_reset_npc_walk_archetype(base: u64, rvas: &RvaTable) {
     LIVE_WALK_ARCH_HASH.store(live, Ordering::Relaxed);
     if crate::proxy_log_enabled() {
         let hook_ok = LOCO_EVAL_CTX_INSTALLED.load(Ordering::Relaxed);
-        log_veh_spawn_breadcrumb(&format!(
-            "[WALK] reset restored=0x{live:08x} hook_installed={hook_ok} clipset={} loco_hash=0x{:08x}",
-            ACTIVE_CLIPSET_STYLE.load(Ordering::Relaxed),
-            ACTIVE_LOCO_STYLE_HASH.load(Ordering::Relaxed)
+        log_diag_breadcrumb(&format!(
+            "[WALK] reset restored=0x{live:08x} hook_installed={hook_ok} cleared_clipset={prev_clipset} cleared_loco_hash=0x{prev_loco_hash:08x}"
         ));
     }
 }
