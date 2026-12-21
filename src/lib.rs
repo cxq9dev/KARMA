@@ -9725,7 +9725,12 @@ mod tests {
         set_title_attach_scanning(false);
         assert_eq!(title_attach_status(), "Universal Mode (No RVA Map)");
         set_title_attach_scanning(true);
-        assert_eq!(title_attach_status(), "Scanning for Target PE...");
+        let expected_scanning = if trainer::has_embedded_rvas() {
+            "Scanning for Target PE..."
+        } else {
+            "Universal Mode (No RVA Map)"
+        };
+        assert_eq!(title_attach_status(), expected_scanning);
         set_title_attach_state(
             ATTACH_STATE_HOOK_BLOCKED,
             Some("non-CALL at main_tick (bytes=[E9 11 22 33 44])"),

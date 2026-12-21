@@ -30558,6 +30558,7 @@ mod tests {
         }
 
         let mut s = KARMAState::new_in_dir(dir.clone());
+        let _ = crate::runtime();
         crate::i18n::init_languages(&dir, "en");
         s.rvas.loaded = true;
         s.open_menu();
