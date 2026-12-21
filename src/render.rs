@@ -4703,7 +4703,7 @@ impl KARMARenderer {
         }
 
         // 3. Live Custom Crosshair reticle.
-        if state.cfg.crosshair_style != 0 {
+        if state.cfg.crosshair_style != 0 && crate::hook::local_weapon_drawn() {
             self.draw_crosshair(state.cfg.crosshair_style, state.cfg.accent);
             self.canvas.commit_dirty_region();
         }

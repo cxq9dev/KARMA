@@ -18653,6 +18653,9 @@ fn step_extra_powers_and_photo_freeze(
     {
         refresh_live_ped_stance_diag(base, rvas, eid);
     }
+    if tick % 4 == 0 {
+        LOCAL_WEAPON_DRAWN.store(!player_is_unarmed_or_melee(base, rvas), Ordering::Relaxed);
+    }
     let crawl_on = (LOOP_MASK_EX2.load(Ordering::Relaxed) & LOOP_EX2_CRAWL_WEAPONS) != 0;
     let hold_on = (loops_ex & LOOP_EX_HOLD_CROUCH_PRONE) != 0 && !crawl_on;
     if hold_on || HOLD_CROUCH_PRONE_WAS_ACTIVE.load(Ordering::Relaxed) {
@@ -76822,6 +76825,12 @@ fn step_hold_crouch_prone(base: u64, rvas: &RvaTable, active: bool, menu_open: b
 }
 
 static CRAWL_WEAPONS_WAS_ACTIVE: AtomicBool = AtomicBool::new(false);
+static LOCAL_WEAPON_DRAWN: AtomicBool = AtomicBool::new(false);
+
+/// True while the local player holds a drawn firearm (not unarmed or melee); refreshed every 4 ticks.
+pub fn local_weapon_drawn() -> bool {
+    LOCAL_WEAPON_DRAWN.load(Ordering::Relaxed)
+}
 
 /// `Crawl With Weapons`: keeps the local player in native Prone (stance 2) while ON. Firing is
 /// unblocked for the local ped by the `is_ped_firing_blocked` / `can_ped_fire_weapon` detours.
