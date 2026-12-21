@@ -175,6 +175,49 @@ impl KARMAState {
                         true,
                     ));
                     items.push(MenuItem::submenu(
+                        "Player",
+                        SubmenuId::PlayerOptions,
+                        "Health, wanted level, wardrobe, body, cash, inventory, animations & movement.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "Vehicle",
+                        SubmenuId::VehicleOptions,
+                        "Spawn rides, customize parts & paint, tune handling, Auto-Drive & Gearbox.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "Weapons",
+                        SubmenuId::WeaponOptions,
+                        "Weapon Locker, loadouts, ammo & combat mods, attachments & NPC weapons.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "Teleport",
+                        SubmenuId::TeleportOptions,
+                        "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "World",
+                        SubmenuId::WorldOptions,
+                        "Time, weather, snow, traffic & peds, area cleanup, water level & missions.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "Spooner",
+                        SubmenuId::ObjectSpooner,
+                        "Spawn, move, attach, save & load props, stunt maps and custom world scenes.",
+                        true,
+                    ));
+                    #[cfg(feature = "coop")]
+                    items.push(MenuItem::submenu(
+                        "Online",
+                        SubmenuId::CoopOnline,
+                        "Host or join Co-Op rooms with shared world sync, lobbies, chat & party modes.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
                         "Camera",
                         SubmenuId::CameraVisuals,
                         "Live DirectX 12 screen filters, colour grading, FPS bar, clocks & crosshairs.",

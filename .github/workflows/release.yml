@@ -292,8 +292,8 @@ jobs:
           path: release-assets/SHA256SUMS.txt
           if-no-files-found: error
 
-      - name: Create or update GitHub Release (explicit workflow_dispatch opt-in only)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release }}
+      - name: Create or update GitHub Release (automatic on v* tag pushes, or manual workflow_dispatch opt-in)
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release) }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

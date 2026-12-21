@@ -7802,8 +7802,8 @@ mod tests {
         PREVIEW_FORCED.store(true, Ordering::Release);
         let prev_block_all = block_all_game_input_while_open();
         assert!(
-            config::KARMAConfig::default().block_all_game_input_while_open,
-            "Block ALL Game Input While Menu Open must default ON out of the box"
+            !config::KARMAConfig::default().block_all_game_input_while_open,
+            "Block ALL Game Input While Menu Open must default OFF out of the box so movement works while the menu is open"
         );
         clear_capture_close_latch();
         BRIDGE.awaiting_rebind.store(false, Ordering::Relaxed);
@@ -8679,8 +8679,8 @@ mod tests {
         let prev_en = PREVIEW_FORCED.swap(true, Ordering::SeqCst);
         let prev_block_all = block_all_game_input_while_open();
         assert!(
-            config::KARMAConfig::default().block_all_game_input_while_open,
-            "Block ALL Game Input While Menu Open must default ON out of the box"
+            !config::KARMAConfig::default().block_all_game_input_while_open,
+            "Block ALL Game Input While Menu Open must default OFF out of the box so movement works while the menu is open"
         );
         clear_capture_close_latch();
         clear_menu_close_nav_latch();

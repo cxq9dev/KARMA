@@ -142,7 +142,7 @@ If you ever want to peek inside or tweak settings by hand, open **`karmaStuff\ka
 open_key = F7                          ; Key to open/close KARMA (F7, F8, F9, F10, or INSERT)
 modern_ui = true                       ; true = Modern style, false = Classic style
 mouse_support = true                   ; Lets you click and scroll options with your mouse
-block_all_game_input_while_open = true ; Stops accidental punches/camera spins while menu is open
+block_all_game_input_while_open = false ; false = you can still move/aim while the menu is open (true blocks all game input)
 language = en                          ; Menu language (en-US, de-DE, es-ES, fr-FR, it-IT, pt-BR, ru-RU, tr-TR, zh-CN, zh-TW)
 
 [hud]

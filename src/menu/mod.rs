@@ -29352,12 +29352,29 @@ mod tests {
         ));
         s.text_prompt = None;
 
-        // Universal DX12 Mode (proxy mode without trainer hook) shows exact clean 7-row overlay menu!
+        // Universal DX12 Mode (proxy mode without trainer hook) still exposes all top-level categories!
         if crate::is_proxy_mode() && !hook::is_installed() {
             let uni_items = s.build_items();
-            assert_eq!(uni_items.len(), 7);
-            assert_eq!(uni_items[0].label, "Search");
-            assert_eq!(uni_items[1].label, "Favourites");
+            let uni_labels: Vec<&str> = uni_items.iter().map(|it| it.label.as_str()).collect();
+            assert_eq!(
+                uni_labels,
+                vec![
+                    "Search",
+                    "Favourites",
+                    "Player",
+                    "Vehicle",
+                    "Weapons",
+                    "Teleport",
+                    "World",
+                    "Spooner",
+                    "Online",
+                    "Camera",
+                    "Visual Filters",
+                    "HUD",
+                    "Plugins",
+                    "Settings",
+                ]
+            );
         }
     }
 
