@@ -54985,6 +54985,22 @@ pub(crate) fn should_suppress_ped_ragdoll_on_settle(is_vehicle: bool, local_ped:
 /// ejecting a seated player (`gummy8714` Wave 9 fix!). When `is_vehicle` is true, moves `ent`
 /// directly via `teleport_entity_native` (zeroing velocity and keeping physics frozen while
 /// `keep_frozen` is true — NEVER calling `fn_phys_unfreeze` mid-air or `fn_clear_ped_tasks(ped)`!).
+/// Rate-limited `[TP]` breadcrumb: far-warp settles write the entity position every tick for up
+/// to 6.5 s, so a 500 ms throttle keeps the proxy log readable while still pinning the last
+/// teleport phase (and its entity) right before an engine assert/crash.
+fn tp_log(msg: &str) {
+    static LAST_MS: AtomicU64 = AtomicU64::new(0);
+    let now_ms = hook_monotonic_us() / 1000;
+    let last = LAST_MS.load(Ordering::Relaxed);
+    if now_ms.saturating_sub(last) >= 500
+        && LAST_MS
+            .compare_exchange(last, now_ms, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+    {
+        log_diag_breadcrumb(msg);
+    }
+}
+
 fn write_settle_entity_pos(
     base: u64,
     rvas: &RvaTable,
@@ -54996,6 +55012,17 @@ fn write_settle_entity_pos(
     if ent <= 0x10000 {
         return;
     }
+    // Never poke a freed entity: after a far warp the old ped/vehicle can despawn while the
+    // settle loop still holds its pointer, and the engine asserts on the stale object.
+    let pool = if is_vehicle { rvas.vehicle_pool } else { rvas.ped_pool };
+    if !trainer::is_entity_live_in_pool(base, rvas, pool, ent) {
+        tp_log(&format!("[TP] settle-write skipped: ent=0x{ent:x} no longer live in pool"));
+        return;
+    }
+    tp_log(&format!(
+        "[TP] settle-write veh={} frozen={} ent=0x{:x} pos=({:.1},{:.1},{:.1})",
+        is_vehicle, keep_frozen, ent, pos[0], pos[1], pos[2]
+    ));
     if is_vehicle {
         let _ = teleport_entity_native(base, rvas, ent, pos, None, true);
         if keep_frozen {
@@ -55242,6 +55269,10 @@ fn apply_teleport_safe_ex(
     prefer_open_street: bool,
     is_explicit_3d: bool,
 ) {
+    if !pos.iter().all(|v| v.is_finite() && v.abs() < 100_000.0) {
+        log_diag_breadcrumb("[TP] aborted: non-finite or out-of-range target");
+        return;
+    }
     release_wp_settle_freeze(base, rvas);
     let local_ped = read_local_ped(base, rvas).unwrap_or(0);
     let active_veh = read_current_vehicle(base, rvas);
@@ -55332,6 +55363,17 @@ fn apply_teleport_safe_ex(
     }
     let target = [pos[0], pos[1], safe_z];
     let need_settle = should_enter_teleport_settle(far_warp, probe_hit, safe_z);
+    log_diag_breadcrumb(&format!(
+        "[TP] apply ent=0x{:x} veh={} pos=({:.1},{:.1},{:.1}) far={} probe={} settle={}",
+        active_ent.unwrap_or(0),
+        is_veh,
+        target[0],
+        target[1],
+        target[2],
+        far_warp,
+        probe_hit,
+        need_settle
+    ));
     if let Some(ent) = active_ent {
         if local_ped > 0x10000 {
             arm_teleport_fall_shield_ms(
@@ -55419,6 +55461,10 @@ fn apply_teleport_to_waypoint_safe(base: u64, rvas: &RvaTable) -> bool {
     let Some(wp) = wp else {
         return false;
     };
+    log_diag_breadcrumb(&format!(
+        "[TP] waypoint ({:.1},{:.1},{:.1})",
+        wp[0], wp[1], wp[2]
+    ));
     apply_teleport_safe_ex(base, rvas, wp, true, false);
     true
 }
@@ -55562,6 +55608,10 @@ fn step_waypoint_settle(base: u64, rvas: &RvaTable) {
 
     match compute_teleport_settle_action(live_pos[2], target[2], probe_hit_z, snapped) {
         TeleportSettleAction::SnapToGround(base_land_z) => {
+            log_diag_breadcrumb(&format!(
+                "[TP] settle snap to ground veh={} land_z={:.1}",
+                is_veh, base_land_z
+            ));
             release_wp_settle_freeze(base, rvas);
             // `v4.3.2` (`GH #207`): Place vehicles at `+0.65 m` above probed asphalt, level upright
             // if tilted, run native `place_active_entity_on_ground_native(..., true)`, and zero both
