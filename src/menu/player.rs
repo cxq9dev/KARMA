@@ -2976,6 +2976,13 @@ impl KARMAState {
                     "Hold LCtrl / C / L3 (0.3s) on foot to enter native Prone crawl instead of Rest!",
                     true,
                 ));
+                items.push(MenuItem::toggle(
+                    "Crawl With Weapons",
+                    self.crawl_with_weapons,
+                    Action::ToggleCrawlWithWeapons,
+                    "Stays in Prone crawl and keeps your weapons firing (local player only)!",
+                    true,
+                ));
                 items.push(MenuItem::option("Alert / Guard Stance", Action::PlayerEmoteAction(2), "Native SET_PED_STANCE(Alert) tactical combat readiness posture!", true));
                 items.push(MenuItem::option("Crouch Stance", Action::PlayerEmoteAction(3), "Native set_ped_stance_012(Crouch) smooth crouch posture!", true));
                 items.push(MenuItem::option("Go Prone (Commando Crawl)", Action::PlayerEmoteAction(4), "Drops immediately into native Prone / Commando crawl via set_ped_stance_012!", true));

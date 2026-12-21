@@ -210,6 +210,8 @@ pub const LOOP_EX2_FREE_PURCHASES: u64 = 1 << 16;
 pub const LOOP_EX2_DISABLE_AFK_CAM: u64 = 1 << 17;
 /// v4.2.7: Hide Game HUD / Minimap Radar (`[CMiniMap + 0x4c8]` bit 0, cleanly restored on OFF / exit).
 pub const LOOP_EX2_HIDE_HUD: u64 = 1 << 18;
+/// `Crawl With Weapons`: holds the local player in native Prone (stance 2) and keeps firing unblocked.
+pub const LOOP_EX2_CRAWL_WEAPONS: u64 = 1 << 19;
 
 /// Strip NPCs Gender Filter modes (`GH #81`).
 pub const STRIP_NPC_GENDER_ALL: u8 = 0;
@@ -14718,7 +14720,8 @@ pub(crate) fn should_bypass_firing_block_for_ped(
 
 extern "system" fn is_ped_firing_blocked_detour(ped: u64, slot: u32) -> u8 {
     let loops_ex = LOOP_MASK_EX.load(Ordering::Relaxed);
-    let active = (loops_ex & (LOOP_EX_WEAPONS_ANYWHERE | LOOP_EX_HURT_PROTECTED_NPCS)) != 0;
+    let active = (loops_ex & (LOOP_EX_WEAPONS_ANYWHERE | LOOP_EX_HURT_PROTECTED_NPCS)) != 0
+        || (LOOP_MASK_EX2.load(Ordering::Relaxed) & LOOP_EX2_CRAWL_WEAPONS) != 0;
     if should_bypass_firing_block_for_ped(active, ped, LOCAL_PED_PTR_SAFEHOUSE.load(Ordering::Relaxed)) {
         DIAG_ZONE_WEP_BLOCK_BYPASSED.fetch_add(1, Ordering::Relaxed);
         return 0; // NOT blocked -> allows throwable detonate & interior gunfire!
@@ -14733,7 +14736,8 @@ extern "system" fn is_ped_firing_blocked_detour(ped: u64, slot: u32) -> u8 {
 
 extern "system" fn can_ped_fire_weapon_detour(ped: u64) -> u8 {
     let loops_ex = LOOP_MASK_EX.load(Ordering::Relaxed);
-    let active = (loops_ex & (LOOP_EX_WEAPONS_ANYWHERE | LOOP_EX_HURT_PROTECTED_NPCS)) != 0;
+    let active = (loops_ex & (LOOP_EX_WEAPONS_ANYWHERE | LOOP_EX_HURT_PROTECTED_NPCS)) != 0
+        || (LOOP_MASK_EX2.load(Ordering::Relaxed) & LOOP_EX2_CRAWL_WEAPONS) != 0;
     if should_bypass_firing_block_for_ped(active, ped, LOCAL_PED_PTR_SAFEHOUSE.load(Ordering::Relaxed)) {
         DIAG_ZONE_WEP_BLOCK_BYPASSED.fetch_add(1, Ordering::Relaxed);
         return 1; // ALLOWED -> bypasses zone rule 5 + friendly-target lock!
@@ -18649,8 +18653,13 @@ fn step_extra_powers_and_photo_freeze(
     {
         refresh_live_ped_stance_diag(base, rvas, eid);
     }
-    if (loops_ex & LOOP_EX_HOLD_CROUCH_PRONE) != 0 || HOLD_CROUCH_PRONE_WAS_ACTIVE.load(Ordering::Relaxed) {
-        step_hold_crouch_prone(base, rvas, (loops_ex & LOOP_EX_HOLD_CROUCH_PRONE) != 0, menu_open);
+    let crawl_on = (LOOP_MASK_EX2.load(Ordering::Relaxed) & LOOP_EX2_CRAWL_WEAPONS) != 0;
+    let hold_on = (loops_ex & LOOP_EX_HOLD_CROUCH_PRONE) != 0 && !crawl_on;
+    if hold_on || HOLD_CROUCH_PRONE_WAS_ACTIVE.load(Ordering::Relaxed) {
+        step_hold_crouch_prone(base, rvas, hold_on, menu_open);
+    }
+    if crawl_on || CRAWL_WEAPONS_WAS_ACTIVE.load(Ordering::Relaxed) {
+        step_crawl_with_weapons(base, rvas, crawl_on, tick);
     }
     if (loops_ex & LOOP_EX_AUTO_UNLOCK_DOORS) != 0 && tick % 15 == 0 {
         step_auto_unlock_nearby_doors(base, rvas);
@@ -76809,6 +76818,52 @@ fn step_hold_crouch_prone(base: u64, rvas: &RvaTable, active: bool, menu_open: b
     } else if apply_ped_stance_native(base, rvas, ped, 0, true) {
         // Already Prone: hold Crouch again stands cleanly back to Standing (0).
         DIAG_HOLD_CROUCH_PRONE_TRIGGERS.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+static CRAWL_WEAPONS_WAS_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// `Crawl With Weapons`: keeps the local player in native Prone (stance 2) while ON. Firing is
+/// unblocked for the local ped by the `is_ped_firing_blocked` / `can_ped_fire_weapon` detours.
+/// Re-applies Prone every 6 ticks only when the readback shows another stance (vehicles, dead and
+/// animal players are skipped). OFF drops back to Standing if still prone.
+fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) {
+    if !active {
+        if CRAWL_WEAPONS_WAS_ACTIVE.swap(false, Ordering::Relaxed) {
+            if let Some(ped) = read_local_ped(base, rvas)
+                && let Some(ent_id) = trainer::safe_read::<u32>((ped + rvas.ped_entity_id) as usize)
+                && read_ped_current_stance(base, rvas, ent_id).unwrap_or(0) == 2
+            {
+                apply_ped_stance_native(base, rvas, ped, 0, true);
+            }
+            log_diag_breadcrumb("[CRAWL] off");
+        }
+        return;
+    }
+    if !CRAWL_WEAPONS_WAS_ACTIVE.swap(true, Ordering::Relaxed) {
+        log_diag_breadcrumb("[CRAWL] on");
+    }
+    if tick % 6 != 0 || IS_ANIMAL_PLAYER.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(ped) = read_local_ped(base, rvas) else {
+        return;
+    };
+    if read_current_vehicle(base, rvas).is_some() || !is_ped_alive_for_combat(base, rvas, ped) {
+        return;
+    }
+    let Some(ent_id) = trainer::safe_read::<u32>((ped + rvas.ped_entity_id) as usize) else {
+        return;
+    };
+    if ent_id == 0 {
+        return;
+    }
+    let cur = read_ped_current_stance(base, rvas, ent_id).unwrap_or(0);
+    if cur == 2 || !ped_can_go_prone(base, rvas, ent_id) {
+        return;
+    }
+    if apply_ped_stance_native(base, rvas, ped, 2, true) {
+        log_diag_breadcrumb(&format!("[CRAWL] prone applied stance_before={cur}"));
     }
 }
 

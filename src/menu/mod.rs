@@ -2597,6 +2597,7 @@ pub enum Action {
     ToggleNativeFirstPerson,
     // v3.2.2 Schema v41 Community Mega-Wave
     ToggleHoldCrouchProne,
+    ToggleCrawlWithWeapons,
     UnlockAndOpenNearbyDoors,
     ToggleAutoUnlockDoors,
     ToggleShowHiddenVehMods,
@@ -4368,6 +4369,7 @@ pub struct KARMAState {
     pub native_first_person: bool,
     // v3.2.2 Schema v41 Community Mega-Wave toggles
     pub hold_crouch_prone: bool,
+    pub crawl_with_weapons: bool,
     pub auto_unlock_doors: bool,
     pub show_hidden_veh_mods: bool,
     pub multi_dismember: bool,
@@ -5047,6 +5049,7 @@ impl KARMAState {
             hurt_protected_npcs: false,
             native_first_person: false,
             hold_crouch_prone: false,
+            crawl_with_weapons: false,
             auto_unlock_doors: false,
             show_hidden_veh_mods: false,
             multi_dismember: false,
@@ -5752,6 +5755,9 @@ impl KARMAState {
         }
         if self.hide_hud {
             mask_ex2 |= hook::LOOP_EX2_HIDE_HUD;
+        }
+        if self.crawl_with_weapons {
+            mask_ex2 |= hook::LOOP_EX2_CRAWL_WEAPONS;
         }
         hook::set_loop_mask_ex2(mask_ex2);
         hook::set_manual_trans_pad_toggle(self.manual_trans_pad_toggle && pad_shortcuts_allowed);
@@ -16727,6 +16733,11 @@ impl KARMAState {
                 let _ = hook::enqueue(MainThreadCmd::SetPedWardrobeSlot { slot, delta: step_dir });
             }
             Action::PlayerEmoteAction(kind) => {
+                // Any stance change other than Go Prone would be re-proned by Crawl every tick, so it ends Crawl.
+                if kind != 4 && self.crawl_with_weapons {
+                    self.crawl_with_weapons = false;
+                    self.sync_hook_loops();
+                }
                 if hook::enqueue(MainThreadCmd::PlayerEmoteAction(kind)) {
                     let lbl = match kind {
                         0 => "Using nearest world scenario!",
@@ -22747,6 +22758,21 @@ impl KARMAState {
                     self.hold_crouch_prone,
                 );
             }
+            Action::ToggleCrawlWithWeapons => {
+                self.crawl_with_weapons = !self.crawl_with_weapons;
+                self.sync_hook_loops();
+                self.push_toast(
+                    "Crawl With Weapons",
+                    if self.crawl_with_weapons { "ON (Prone + Guns)" } else { "OFF" },
+                    if self.crawl_with_weapons {
+                        "Stays in Prone crawl and keeps your weapons firing (local player only)!"
+                    } else {
+                        "Stood back up, weapons back to normal."
+                    },
+                    Duration::from_secs(3),
+                    self.crawl_with_weapons,
+                );
+            }
             Action::UnlockAndOpenNearbyDoors => {
                 let _ = hook::enqueue(MainThreadCmd::UnlockAndOpenNearbyDoors {
                     radius: 25.0,
@@ -25115,6 +25141,7 @@ impl KARMAState {
         self.multi_dismember = false;
         self.carry_dismembered_corpses = false;
         self.hold_crouch_prone = false;
+        self.crawl_with_weapons = false;
         self.auto_unlock_doors = false;
         self.combat_walk = false;
         self.movement_clipset_style = 0;
@@ -27519,6 +27546,15 @@ mod tests {
         assert!(s.hold_crouch_prone);
         assert!(s.cfg.hold_crouch_prone);
         assert_ne!(hook::active_loop_mask_ex() & hook::LOOP_EX_HOLD_CROUCH_PRONE, 0);
+
+        // 1b. Crawl With Weapons toggle syncs LOOP_EX2_CRAWL_WEAPONS (session only, not persisted).
+        assert!(!s.crawl_with_weapons);
+        s.execute(Action::ToggleCrawlWithWeapons, 0);
+        assert!(s.crawl_with_weapons);
+        assert_ne!(hook::active_loop_mask_ex2() & hook::LOOP_EX2_CRAWL_WEAPONS, 0);
+        s.execute(Action::PlayerEmoteAction(6), 0);
+        assert!(!s.crawl_with_weapons, "Clear Tasks / Stand Up must end Crawl");
+        assert_eq!(hook::active_loop_mask_ex2() & hook::LOOP_EX2_CRAWL_WEAPONS, 0);
 
         // 2. Doors & Vaults unlock action + Auto-Unlock toggle.
         s.execute(Action::UnlockAndOpenNearbyDoors, 0);
