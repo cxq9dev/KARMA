@@ -122,6 +122,12 @@ pub fn volume() -> u32 {
 
 /// Triggers a KARMA frontend cue asynchronously on the polyphonic mixer.
 pub fn play(sound: MenuSound) {
+    // Unit tests open/crawl the menu hundreds of times; never open a WinMM output
+    // device or play audible cues during `cargo test` runs.
+    if cfg!(test) {
+        let _ = sound;
+        return;
+    }
     if !SOUND_ENABLED.load(Ordering::Relaxed) {
         return;
     }
