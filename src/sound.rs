@@ -120,11 +120,36 @@ pub fn volume() -> u32 {
     SOUND_VOLUME.load(Ordering::Relaxed)
 }
 
+/// Returns true when `exe_path` is a Cargo/libtest harness binary under `target/<profile>/deps/`.
+fn is_deps_test_harness_path(exe_path: &Path) -> bool {
+    exe_path
+        .parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str())
+        == Some("deps")
+}
+
+/// True while running inside any unit/integration test harness, so `sound::play` never opens
+/// WinMM or emits audible cues during `cargo test`. `cfg!(test)` alone is not enough: the proxy
+/// crate's tests link `karma-dx12` as a regular dependency (where `cfg(test)` is false) yet
+/// drive the real menu open/navigation code through `feed_gamepad_buttons`!
+fn running_under_test_harness() -> bool {
+    if cfg!(test) {
+        return true;
+    }
+    static IS_HARNESS: OnceLock<bool> = OnceLock::new();
+    *IS_HARNESS.get_or_init(|| {
+        std::env::current_exe()
+            .map(|p| is_deps_test_harness_path(&p))
+            .unwrap_or(false)
+    })
+}
+
 /// Triggers a KARMA frontend cue asynchronously on the polyphonic mixer.
 pub fn play(sound: MenuSound) {
-    // Unit tests open/crawl the menu hundreds of times; never open a WinMM output
+    // Unit/integration tests open/crawl the menu hundreds of times; never open a WinMM output
     // device or play audible cues during `cargo test` runs.
-    if cfg!(test) {
+    if running_under_test_harness() {
         let _ = sound;
         return;
     }
@@ -147,6 +172,10 @@ pub fn load_custom_bank(sounds_dir: &Path) {
 
 /// Construct the replacement bank before locking: the mixer must not wait on disk I/O.
 pub(crate) fn load_bank(sounds_dir: &Path, classic: bool) {
+    // Never spawn the audio mixer thread / open WinMM from a test harness binary.
+    if running_under_test_harness() {
+        return;
+    }
     let engine = ENGINE.get_or_init(AudioEngine::start);
     let mut bank = if classic {
         std::array::from_fn(classic_cue)
@@ -963,6 +992,23 @@ mod tests {
         assert!((mix[REOPEN_FADE_FRAMES - 1][0] - 0.8).abs() < 1e-6);
         assert!((mix[REOPEN_FADE_FRAMES][0] - 0.8).abs() < 1e-6);
         assert!((mix[CHUNK_FRAMES - 1][1] + 0.6).abs() < 1e-6);
+    }
+
+    #[test]
+    fn test_harness_paths_never_trigger_audio_device() {
+        assert!(is_deps_test_harness_path(Path::new(
+            r"D:\KARMA\target\release\deps\dxgi-0123abcd.exe"
+        )));
+        assert!(is_deps_test_harness_path(Path::new(
+            r"D:\KARMA\target\debug\deps\karma_dx12-0123abcd.exe"
+        )));
+        assert!(!is_deps_test_harness_path(Path::new(
+            r"D:\Grand Theft Auto VI\game_scarlett_master.exe"
+        )));
+        assert!(!is_deps_test_harness_path(Path::new(
+            r"D:\KARMA\target\release\dxgi.dll"
+        )));
+        assert!(running_under_test_harness());
     }
 
     #[test]
