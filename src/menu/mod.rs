@@ -22913,6 +22913,11 @@ impl KARMAState {
                     self.combat_walk = false;
                     self.sync_hook_loops();
                 }
+                // A stale Sub-Motion Style override would mask the copied archetype's gait.
+                if self.movement_clipset_style != 0 {
+                    self.movement_clipset_style = 0;
+                    let _ = hook::enqueue(MainThreadCmd::SetMovementClipSetStyle(0));
+                }
                 let _ = hook::enqueue(MainThreadCmd::CopyNearestNpcWalkStyle);
                 self.push_toast(
                     "Walk Style Copied",
@@ -27593,11 +27598,14 @@ mod tests {
             hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
             0
         );
-        // Applying/copying an NPC walk style cancels Combat Walk (Action Mode would mask the gait).
+        // Applying/copying an NPC walk style cancels Combat Walk (Action Mode would mask the gait)
+        // and resets any stale Sub-Motion Style override.
         s.execute(Action::ToggleCombatWalk, 0);
         assert!(s.combat_walk);
+        s.movement_clipset_style = 3;
         s.execute(Action::CopyNearestNpcWalkStyle, 0);
         assert!(!s.combat_walk);
+        assert_eq!(s.movement_clipset_style, 0);
         assert_eq!(
             hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
             0
