@@ -7615,7 +7615,7 @@ mod tests {
         check_live(&mut state, menu::SubmenuId::VehicleOptions, "Seatbelt");
         check_live(&mut state, menu::SubmenuId::PlayerOptions, "Teleport");
         check_live(&mut state, menu::SubmenuId::WeaponOptions, "Teleport");
-        check_live(&mut state, menu::SubmenuId::WorldOptions, "Teleport");
+        check_live(&mut state, menu::SubmenuId::MainMenu, "Teleport");
         check_live(&mut state, menu::SubmenuId::TeleportOptions, "Teleport To Waypoint [F6]");
         check_live(&mut state, menu::SubmenuId::TeleportOptions, "Auto-Teleport To Waypoint");
         check_live(&mut state, menu::SubmenuId::TeleportOptions, "Waypoint Manager [Shift+F6]");

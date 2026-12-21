@@ -8,12 +8,6 @@ impl KARMAState {
         match sub {
             SubmenuId::WorldOptions => {
                 items.push(MenuItem::submenu(
-                    "Teleport",
-                    SubmenuId::TeleportOptions,
-                    "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
-                    true,
-                ));
-                items.push(MenuItem::submenu(
                     "Time",
                     SubmenuId::TimeOptions,
                     "World clock, pause sun, real-time sync, slow-mo & turbo speed!",

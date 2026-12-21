@@ -29386,10 +29386,11 @@ mod tests {
                 "Vehicle",
                 "Weapons",
                 "World",
+                "Teleport",
                 "Camera & Display",
                 "Tools",
             ],
-            "Trainer MainMenu must surface Search, Favourites and six core sections"
+            "Trainer MainMenu must surface Search, Favourites and seven core sections"
         );
         assert!(matches!(
             trainer_items[0].action,

@@ -111,6 +111,12 @@ impl KARMAState {
                         true,
                     ));
                     items.push(MenuItem::submenu(
+                        "Teleport",
+                        SubmenuId::TeleportOptions,
+                        "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
                         "Camera & Display",
                         SubmenuId::CameraVisuals,
                         "First-person, Photo Mode, FreeCam, Dolly Cam, visual filters & HUD.",
@@ -165,6 +171,12 @@ impl KARMAState {
                         "World",
                         SubmenuId::WorldOptions,
                         "Time, weather, snow, traffic & peds, area cleanup, water level & missions.",
+                        true,
+                    ));
+                    items.push(MenuItem::submenu(
+                        "Teleport",
+                        SubmenuId::TeleportOptions,
+                        "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
                         true,
                     ));
                     items.push(MenuItem::submenu(
