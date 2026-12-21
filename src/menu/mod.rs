@@ -22867,6 +22867,12 @@ impl KARMAState {
                 );
             }
             Action::ApplyNpcWalkArchetype(arch_hash) => {
+                // Combat Walk forces Action Mode/InCombat over the walk archetype and masks its
+                // gait; disable it so the selected NPC walk style is the one actually shown.
+                if self.combat_walk {
+                    self.combat_walk = false;
+                    self.sync_hook_loops();
+                }
                 let _ = hook::enqueue(MainThreadCmd::ApplyNpcWalkArchetype(arch_hash));
                 let lbl = hook::walk_style_catalog_snapshot()
                     .into_iter()
@@ -22882,7 +22888,11 @@ impl KARMAState {
                 );
             }
             Action::ResetNpcWalkArchetype => {
+                // Full walk-style reset: also disable Combat Walk (Action Mode) and clear any
+                // sub-motion clipset so the player really returns to vanilla normal locomotion!
+                self.combat_walk = false;
                 self.movement_clipset_style = 0;
+                self.sync_hook_loops();
                 let _ = hook::enqueue(MainThreadCmd::ResetNpcWalkArchetype);
                 self.push_toast(
                     "Walk Style Reset",
@@ -22893,6 +22903,10 @@ impl KARMAState {
                 );
             }
             Action::CopyNearestNpcWalkStyle => {
+                if self.combat_walk {
+                    self.combat_walk = false;
+                    self.sync_hook_loops();
+                }
                 let _ = hook::enqueue(MainThreadCmd::CopyNearestNpcWalkStyle);
                 self.push_toast(
                     "Walk Style Copied",
@@ -27561,8 +27575,27 @@ mod tests {
         assert!(ws.iter().any(|it| it.label.starts_with("Scan All NPC Walk Styles")));
         assert!(ws.iter().any(|it| it.label == "Search Walk Styles..."));
         assert!(ws.iter().any(|it| it.label == "Sub-Motion Style (Within Archetype)"));
+        // Applying/copying an NPC walk style cancels Combat Walk (Action Mode would mask the gait).
         s.execute(Action::CopyNearestNpcWalkStyle, 0);
+        assert!(!s.combat_walk);
+        assert_eq!(
+            hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
+            0
+        );
+        // Reset Walk Style to Default must ALSO disable Combat Walk and its hook loop bit!
+        s.execute(Action::ToggleCombatWalk, 0);
+        assert!(s.combat_walk);
+        assert_ne!(
+            hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
+            0
+        );
         s.execute(Action::ResetNpcWalkArchetype, 0);
+        assert!(!s.combat_walk);
+        assert_eq!(s.movement_clipset_style, 0);
+        assert_eq!(
+            hook::active_loop_mask_ex() & hook::LOOP_EX_COMBAT_WALK,
+            0
+        );
 
         s.current_sub = SubmenuId::WeaponCombatMod;
         assert!(s.build_items().iter().any(|it| it.label == "Multi-Dismemberment"));

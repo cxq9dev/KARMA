@@ -10395,7 +10395,7 @@ fn uninstall_sky_tc_hook() {
                 let _ = VirtualProtect(sh.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), sh.callsite as *const _, 5);
             }
-            let _ = sh.stub_mem;
+            let _ = VirtualFree(sh.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
 }
@@ -11131,7 +11131,7 @@ fn uninstall_skin_mtx_hook() {
                 let _ = VirtualProtect(sh.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), sh.callsite as *const _, 5);
             }
-            let _ = sh.stub_mem;
+            let _ = VirtualFree(sh.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
 }
@@ -11737,7 +11737,7 @@ pub fn uninstall() -> Result<(), &'static str> {
                 let _ = VirtualProtect(ph.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), ph.callsite as *const _, 5);
             }
-            let _ = ph.stub_mem;
+            let _ = VirtualFree(ph.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
     // Restore optional camera-FOV callsite hook cleanly before restoring the main tick hook.
@@ -11761,7 +11761,7 @@ pub fn uninstall() -> Result<(), &'static str> {
                 let _ = VirtualProtect(ch.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), ch.callsite as *const _, 5);
             }
-            let _ = ch.stub_mem;
+            let _ = VirtualFree(ch.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
     // SAFETY: restoring the exact original 4-byte displacement saved at install time.
@@ -11772,7 +11772,7 @@ pub fn uninstall() -> Result<(), &'static str> {
             let _ = VirtualProtect(h.callsite as *const _, 5, old_prot, &mut tmp);
             let _ = FlushInstructionCache(GetCurrentProcess(), h.callsite as *const _, 5);
         }
-        let _ = h.stub_mem;
+        let _ = VirtualFree(h.stub_mem.cast(), 0, MEM_RELEASE);
     }
     Ok(())
 }
@@ -101176,7 +101176,7 @@ fn uninstall_loco_eval_ctx_hook() {
                 let _ = VirtualProtect(h.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), h.callsite as *const _, 5);
             }
-            let _ = h.stub_mem;
+            let _ = VirtualFree(h.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
 }
@@ -101284,16 +101284,27 @@ fn step_combat_walk_action_mode(base: u64, rvas: &RvaTable, active: bool, tick: 
     };
 
     if !active {
-        let was_active = COMBAT_WALK_WAS_ACTIVE.swap(false, Ordering::Relaxed);
-        COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
-        COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
-        COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
+        // Never clear `COMBAT_WALK_WAS_ACTIVE` before actually restoring: the hook only calls
+        // this function while the loop is ON or `WAS_ACTIVE` is still true. If cleanup is
+        // deferred (lock contention), keeping the flag set guarantees a retry on the next tick
+        // instead of stranding the player in permanent Action Mode / InCombat locomotion!
         let Ok(mut st) = COMBAT_WALK_STATE.try_lock() else {
             return;
         };
-        if !was_active && st.saved_wep_comp == 0 && st.ws_ref_loco_ctrl == 0 {
+        let was_active = COMBAT_WALK_WAS_ACTIVE.load(Ordering::Relaxed);
+        let has_pending_restore = st.saved_wep_comp != 0
+            || st.ws_ref_loco_ctrl != 0
+            || st.saved_flag14_bit.is_some();
+        if !was_active && !has_pending_restore {
+            COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
+            COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
+            COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
             return;
         }
+        COMBAT_WALK_WAS_ACTIVE.store(false, Ordering::Relaxed);
+        COMBAT_WALK_ACTIVE_DIAG.store(false, Ordering::Relaxed);
+        COMBAT_WALK_COND_DIAG.store(false, Ordering::Relaxed);
+        COMBAT_WALK_CHARGE_BITS.store(0.0f32.to_bits(), Ordering::Relaxed);
         let ped_opt = read_local_ped(base, rvas);
         let ent_id_opt = ped_opt
             .and_then(|p| trainer::safe_read::<u32>((p + rvas.ped_entity_id) as usize))
@@ -102229,6 +102240,12 @@ fn apply_npc_walk_archetype(base: u64, rvas: &RvaTable, target_arch_hash: u32) {
     }
     let live = trainer::safe_read::<u32>((loco_comp + hash_off) as usize).unwrap_or(target_arch_hash);
     LIVE_WALK_ARCH_HASH.store(live, Ordering::Relaxed);
+    if crate::proxy_log_enabled() {
+        let hook_ok = LOCO_EVAL_CTX_INSTALLED.load(Ordering::Relaxed);
+        log_veh_spawn_breadcrumb(&format!(
+            "[WALK] apply requested=0x{target_arch_hash:08x} live=0x{live:08x} hook_installed={hook_ok}"
+        ));
+    }
 }
 
 fn step_maintain_applied_walk_archetype(base: u64, rvas: &RvaTable) {
@@ -102301,6 +102318,14 @@ fn apply_reset_npc_walk_archetype(base: u64, rvas: &RvaTable) {
     }
     let live = trainer::safe_read::<u32>((loco_comp + hash_off) as usize).unwrap_or(0);
     LIVE_WALK_ARCH_HASH.store(live, Ordering::Relaxed);
+    if crate::proxy_log_enabled() {
+        let hook_ok = LOCO_EVAL_CTX_INSTALLED.load(Ordering::Relaxed);
+        log_veh_spawn_breadcrumb(&format!(
+            "[WALK] reset restored=0x{live:08x} hook_installed={hook_ok} clipset={} loco_hash=0x{:08x}",
+            ACTIVE_CLIPSET_STYLE.load(Ordering::Relaxed),
+            ACTIVE_LOCO_STYLE_HASH.load(Ordering::Relaxed)
+        ));
+    }
 }
 
 fn apply_copy_nearest_npc_walk_style(base: u64, rvas: &RvaTable) {
@@ -107913,7 +107938,7 @@ fn uninstall_set_mission_flag_hook() {
                 let _ = VirtualProtect(h.callsite as *const _, 5, old_prot, &mut tmp);
                 let _ = FlushInstructionCache(GetCurrentProcess(), h.callsite as *const _, 5);
             }
-            let _ = h.stub_mem;
+            let _ = VirtualFree(h.stub_mem.cast(), 0, MEM_RELEASE);
         }
     }
 }
