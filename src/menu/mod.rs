@@ -26555,15 +26555,15 @@ mod tests {
 
         let mut s = KARMAState::new();
         s.stuff_dir = dir.clone();
-        // 2. Block ALL Game Input defaults ON and syncs lock-free config atomic & persists.
-        assert!(s.cfg.block_all_game_input_while_open);
-        assert!(crate::config::block_all_game_input_while_open());
-        s.execute(Action::ToggleBlockAllGameInput, 0);
+        // 2. Block ALL Game Input defaults OFF (free movement while menu open) and syncs lock-free config atomic & persists.
         assert!(!s.cfg.block_all_game_input_while_open);
         assert!(!crate::config::block_all_game_input_while_open());
         s.execute(Action::ToggleBlockAllGameInput, 0);
         assert!(s.cfg.block_all_game_input_while_open);
         assert!(crate::config::block_all_game_input_while_open());
+        s.execute(Action::ToggleBlockAllGameInput, 0);
+        assert!(!s.cfg.block_all_game_input_while_open);
+        assert!(!crate::config::block_all_game_input_while_open());
 
         // 3. Disable Cinematic Slow-Mo toggle sets LOOP_EX_NO_CINEMATIC_SLOWMO.
         s.execute(Action::ToggleDisableCinematicSlowmo, 0);

@@ -3318,6 +3318,7 @@
     "ON lets you walk/drive with controller while menu is open!": "AÇIK menü açıkken kontrolcüyle yürümeni/sürmeni sağlar!",
     "ON: blocks game movement, camera, shooting & controller while KARMA is open!": "AÇIK: KARMA açıkken oyun hareketini, kamerayı, ateş etmeyi ve kontrolcüyü engeller!",
     "ON: blocks movement, camera, shooting & controller while KARMA is open!": "AÇIK: KARMA açıkken hareket, kamera, ateş ve kontrolcüyü engeller!",
+    "OFF (default): move, drive & aim while menu is open. ON: blocks game input!": "KAPALI (varsayılan): menü açıkken hareket et, sür ve nişan al. AÇIK: oyun girişini engeller!",
     "ON: launches random scanned road cars; OFF: launches your last selected vehicle": "AÇIK: taranan rastgele kara araçlarını fırlatır; KAPALI: son seçtiğiniz aracı fırlatır",
     "ON: press Left/Right inside Favourites to move pins Up/Down & save order!": "AÇIK: Favoriler içinde Sol/Sağ ile sabitleri Yukarı/Aşağı taşı ve kaydet!",
     "ON: press Left/Right on any favourite to move it Up or Down & save order!": "AÇIK: herhangi bir favoride Sol/Sağ ile Yukarı/Aşağı taşıyın ve sırayı kaydedin!",

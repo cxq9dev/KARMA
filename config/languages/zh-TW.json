@@ -3318,6 +3318,7 @@
     "ON lets you walk/drive with controller while menu is open!": "開啟後在選單開啟時仍可用手柄步行或駕駛！",
     "ON: blocks game movement, camera, shooting & controller while KARMA is open!": "開啟：KARMA 開啟時攔截遊戲移動、視角、射擊與手柄輸入！",
     "ON: blocks movement, camera, shooting & controller while KARMA is open!": "開啟：開啟 KARMA 時攔截移動、鏡頭、射擊與手柄輸入！",
+    "OFF (default): move, drive & aim while menu is open. ON: blocks game input!": "關（預設）：選單開啟時可移動、駕駛與瞄準。開：封鎖遊戲輸入！",
     "ON: launches random scanned road cars; OFF: launches your last selected vehicle": "開：發射隨機公路車輛；關：發射你上次選擇的載具",
     "ON: press Left/Right inside Favourites to move pins Up/Down & save order!": "開啟：在收藏夾內按左/右上下調整置頂順序並儲存！",
     "ON: press Left/Right on any favourite to move it Up or Down & save order!": "開啟後：在任意收藏項按左右鍵即可上下移動並立即儲存順序！",

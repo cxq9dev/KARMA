@@ -3318,6 +3318,7 @@
     "ON lets you walk/drive with controller while menu is open!": "ON permet de marcher/conduire à la manette quand le menu est ouvert !",
     "ON: blocks game movement, camera, shooting & controller while KARMA is open!": "ON : bloque déplacements, caméra, tirs et manette du jeu lorsque KARMA est ouvert !",
     "ON: blocks movement, camera, shooting & controller while KARMA is open!": "ON : bloque déplacement, caméra, tir et manette quand KARMA est ouvert !",
+    "OFF (default): move, drive & aim while menu is open. ON: blocks game input!": "OFF (défaut) : déplacez-vous, conduisez et visez menu ouvert. ON : bloque les entrées du jeu !",
     "ON: launches random scanned road cars; OFF: launches your last selected vehicle": "ON : lance des voitures routières scannées aléatoires ; OFF : lance votre dernier véhicule sélectionné",
     "ON: press Left/Right inside Favourites to move pins Up/Down & save order!": "ON : Gauche/Droite dans Favoris déplace les épingles Haut/Bas et sauve l'ordre !",
     "ON: press Left/Right on any favourite to move it Up or Down & save order!": "OUI : utilisez Gauche/Droite sur un favori pour le monter/descendre et sauvegarder !",
