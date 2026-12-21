@@ -7127,6 +7127,13 @@ impl KARMARenderer {
                 16 + (lines.len() as i32) * 19
             };
             let top_y = cur_y - card_h;
+            // The startup welcome toast is anchored bottom-right; every other card keeps the
+            // classic bottom-left (or bottom-right while the menu is open) anchor.
+            let base_x = if toast.anchor_right {
+                cw - card_w - 34
+            } else {
+                base_x
+            };
 
             if state.cfg.modern_ui {
                 let pal = derive_modern_palette(&state.cfg);
@@ -7238,7 +7245,7 @@ impl KARMARenderer {
                     None,
                 );
             }
-            if !state.is_open {
+            if !state.is_open && !toast.anchor_right {
                 drew_bottom_left = true;
             }
             cur_y = top_y - 8;

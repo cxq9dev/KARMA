@@ -7,12 +7,6 @@ impl KARMAState {
         let mut items = Vec::with_capacity(24);
         match sub {
             SubmenuId::PlayerOptions => {
-                items.push(MenuItem::submenu(
-                    "Teleport",
-                    SubmenuId::TeleportOptions,
-                    "Warp to waypoints [F6], landmarks, bookmarks, World Atlas & custom coords.",
-                    true,
-                ));
                 items.push(MenuItem::sep("---Character & Progression---"));
                 items.push(MenuItem::submenu(
                     "Wardrobe",

@@ -3157,6 +3157,8 @@ pub struct FeedToast {
     pub body: String,
     pub created_at: Instant,
     pub duration: Duration,
+    /// Anchor this card to the bottom-right instead of the bottom-left (startup welcome toast).
+    pub anchor_right: bool,
 }
 
 impl FeedToast {
@@ -5248,11 +5250,11 @@ impl KARMAState {
                     state.cfg.pad_open_combo_trigger,
                     use_ps,
                 );
-                format!("KARMA PC (Metro) loaded. Press {key} or {combo}. (Still not F8!)")
+                format!("KARMA loaded - press {key} or {combo} to open the menu.")
             } else {
-                format!("KARMA PC (Metro) loaded. Press {key}. (Still not F8!)")
+                format!("KARMA loaded - press {key} or RB + D-pad Down to open the menu.")
             };
-            state.push_toast(
+            state.push_toast_right(
                 "",
                 "",
                 &msg,
@@ -9384,12 +9386,31 @@ impl KARMAState {
             body: body.to_owned(),
             created_at: Instant::now(),
             duration,
+            anchor_right: false,
         });
         if play_chime {
             sound::play(MenuSound::TextArrive);
         }
         BRIDGE.overlay_active.store(true, Ordering::Release);
         self.dirty = true;
+    }
+
+    /// Like `push_toast`, but anchors the card to the bottom-right (startup welcome message).
+    pub fn push_toast_right(
+        &mut self,
+        sender: &str,
+        subtitle: &str,
+        body: &str,
+        duration: Duration,
+        play_chime: bool,
+    ) {
+        if !self.cfg.show_notifications {
+            return;
+        }
+        self.push_toast(sender, subtitle, body, duration, play_chime);
+        if let Some(t) = self.toasts.last_mut() {
+            t.anchor_right = true;
+        }
     }
 
     /// Returns `true` when the digital speedometer HUD should currently draw
@@ -30656,6 +30677,7 @@ mod tests {
         //    validate title <= 28, non-empty labels, desc <= 92, full nav_down/nav_up/nav_page wrap/clamp!
         let mut title_violations: Vec<String> = Vec::new();
         let mut desc_violations: Vec<String> = Vec::new();
+        let mut duplicate_rows: Vec<String> = Vec::new();
         let mut safe_slider_actions: Vec<(SubmenuId, Action)> = Vec::new();
 
         for dev_mode in [false, true] {
@@ -30669,12 +30691,20 @@ mod tests {
                     title_violations.push(format!("{sub:?}: {title:?} ({} chars)", title.chars().count()));
                 }
                 let items = s.build_items_for(sub);
+                let mut rows_seen: Vec<(&str, &Action)> = Vec::new();
                 for it in &items {
                     if !it.is_break {
                         assert!(
                             !it.label.trim().is_empty(),
                             "{sub:?} (dev={dev_mode}) contains empty label row"
                         );
+                        // Purify guard: the same row (label + action) must never appear twice in
+                        // one submenu - the classic "double option" bug after menu reshuffles.
+                        if rows_seen.iter().any(|(l, a)| *l == it.label && *a == it.action) {
+                            duplicate_rows.push(format!("{sub:?} (dev={dev_mode}): {:?}", it.label));
+                        } else {
+                            rows_seen.push((&it.label, &it.action));
+                        }
                     }
                     let dlen = it.description.chars().count();
                     if dlen > 92 {
@@ -30726,6 +30756,11 @@ mod tests {
             desc_violations.is_empty(),
             "Item descriptions exceeding 92 chars:\n{}",
             desc_violations.join("\n")
+        );
+        assert!(
+            duplicate_rows.is_empty(),
+            "Duplicate rows (same label + action) inside one submenu:\n{}",
+            duplicate_rows.join("\n")
         );
 
         // 2. Hammer Left (-1) and Right (+1) min/max boundaries across ALL discovered slider actions!
