@@ -44,31 +44,31 @@ pub fn apply_karma_theme(ctx: &egui::Context) {
     visuals.code_bg_color = BG_INPUT;
     visuals.override_text_color = Some(TEXT_PRIMARY);
     visuals.selection.bg_fill = ACCENT_SOFT_BG;
-    visuals.selection.stroke = Stroke::new(1.0, ACCENT);
+    visuals.selection.stroke = Stroke::new(1.0_f32, ACCENT);
     visuals.hyperlink_color = ACCENT;
 
     visuals.widgets.noninteractive.bg_fill = BG_CARD;
     visuals.widgets.noninteractive.weak_bg_fill = BG_CARD;
-    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, BORDER);
-    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.noninteractive.corner_radius = CornerRadius::same(6);
 
     visuals.widgets.inactive.bg_fill = BG_CARD_ALT;
     visuals.widgets.inactive.weak_bg_fill = BG_CARD_ALT;
-    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0, BORDER);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, BORDER);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.inactive.corner_radius = CornerRadius::same(6);
 
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(0x22, 0x2B, 0x37);
     visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(0x22, 0x2B, 0x37);
-    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, ACCENT_HOVER);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, TEXT_PRIMARY);
+    visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, ACCENT_HOVER);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT_PRIMARY);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(6);
 
     visuals.widgets.active.bg_fill = ACCENT_SOFT_BG;
     visuals.widgets.active.weak_bg_fill = ACCENT_SOFT_BG;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, ACCENT);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, ACCENT);
     visuals.widgets.active.corner_radius = CornerRadius::same(6);
 
     let mut style = (*ctx.style()).clone();
@@ -89,10 +89,10 @@ pub fn draw_brand_emblem(ui: &mut Ui, size: f32) {
     // Soft outer glow disc
     p.circle_filled(c, r + 2.0, Color32::from_rgba_unmultiplied(0x24, 0xE5, 0xDC, 24));
     p.circle_filled(c, r, ACCENT_SOFT_BG);
-    p.circle_stroke(c, r, Stroke::new(1.8, ACCENT));
+    p.circle_stroke(c, r, Stroke::new(1.8_f32, ACCENT));
 
     // Globe equator & meridians
-    let grid_stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(0x24, 0xE5, 0xDC, 95));
+    let grid_stroke = Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(0x24, 0xE5, 0xDC, 95));
     p.line_segment([Pos2::new(c.x - r * 0.88, c.y), Pos2::new(c.x + r * 0.88, c.y)], grid_stroke);
     p.line_segment(
         [Pos2::new(c.x - r * 0.72, c.y - r * 0.42), Pos2::new(c.x + r * 0.72, c.y - r * 0.42)],
@@ -107,10 +107,10 @@ pub fn draw_brand_emblem(ui: &mut Ui, size: f32) {
     let trunk_base = Pos2::new(c.x - r * 0.08, c.y + r * 0.62);
     let trunk_mid = Pos2::new(c.x + r * 0.04, c.y + r * 0.14);
     let crown = Pos2::new(c.x + r * 0.02, c.y - r * 0.24);
-    p.line_segment([trunk_base, trunk_mid], Stroke::new(2.4, ACCENT));
-    p.line_segment([trunk_mid, crown], Stroke::new(2.0, ACCENT));
+    p.line_segment([trunk_base, trunk_mid], Stroke::new(2.4_f32, ACCENT));
+    p.line_segment([trunk_mid, crown], Stroke::new(2.0_f32, ACCENT));
 
-    let frond_stroke = Stroke::new(1.9, TEXT_PRIMARY);
+    let frond_stroke = Stroke::new(1.9_f32, TEXT_PRIMARY);
     let fronds = [
         Pos2::new(crown.x - r * 0.56, crown.y - r * 0.14),
         Pos2::new(crown.x - r * 0.44, crown.y + r * 0.22),
@@ -136,7 +136,7 @@ pub fn badge_pill(ui: &mut Ui, text: &str, fg: Color32, bg: Color32, border: Col
         rect,
         rounding,
         bg,
-        Stroke::new(1.0, border),
+        Stroke::new(1.0_f32, border),
         StrokeKind::Inside,
     );
     ui.painter().galley(rect.min + pad, galley, fg);
@@ -151,7 +151,7 @@ pub fn accent_button(ui: &mut Ui, label: &str, min_size: Vec2) -> Response {
             .size(13.0),
     )
     .fill(ACCENT)
-    .stroke(Stroke::new(1.0, ACCENT_HOVER))
+    .stroke(Stroke::new(1.0_f32, ACCENT_HOVER))
     .corner_radius(CornerRadius::same(6));
     ui.add_sized(min_size, btn)
 }
@@ -160,7 +160,7 @@ pub fn accent_button(ui: &mut Ui, label: &str, min_size: Vec2) -> Response {
 pub fn secondary_button(ui: &mut Ui, label: &str, min_size: Vec2) -> Response {
     let btn = egui::Button::new(RichText::new(label).color(TEXT_PRIMARY).size(12.5))
         .fill(BG_CARD_ALT)
-        .stroke(Stroke::new(1.0, BORDER_STRONG))
+        .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
         .corner_radius(CornerRadius::same(6));
     ui.add_sized(min_size, btn)
 }
@@ -174,7 +174,7 @@ pub fn filter_pill_button(ui: &mut Ui, label: &str, selected: bool) -> Response 
     };
     let btn = egui::Button::new(RichText::new(label).color(fg).size(12.0).strong())
         .fill(bg)
-        .stroke(Stroke::new(1.0, border))
+        .stroke(Stroke::new(1.0_f32, border))
         .corner_radius(CornerRadius::same(14));
     ui.add(btn)
 }
@@ -225,7 +225,7 @@ pub fn status_dot_label(ui: &mut Ui, dot_color: Color32, text: &str) {
 pub fn card_frame() -> egui::Frame {
     egui::Frame::new()
         .fill(BG_CARD)
-        .stroke(Stroke::new(1.0, BORDER))
+        .stroke(Stroke::new(1.0_f32, BORDER))
         .corner_radius(CornerRadius::same(8))
         .inner_margin(egui::Margin::same(14))
 }

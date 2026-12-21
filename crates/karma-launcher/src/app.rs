@@ -553,7 +553,7 @@ impl KARMALauncherApp {
             .frame(
                 egui::Frame::new()
                     .fill(BG_HEADER)
-                    .stroke(Stroke::new(1.0, BORDER))
+                    .stroke(Stroke::new(1.0_f32, BORDER))
                     .inner_margin(egui::Margin::symmetric(18, 10)),
             )
             .show(ctx, |ui| {
@@ -588,7 +588,7 @@ impl KARMALauncherApp {
                             RichText::new(tab.label()).color(fg).size(13.0).strong(),
                         )
                         .fill(bg)
-                        .stroke(Stroke::new(1.0, border))
+                        .stroke(Stroke::new(1.0_f32, border))
                         .corner_radius(CornerRadius::same(6))
                         .min_size(Vec2::new(72.0, 28.0));
                         if ui.add(btn).clicked() {
@@ -633,7 +633,7 @@ impl KARMALauncherApp {
             .frame(
                 egui::Frame::new()
                     .fill(BG_APP)
-                    .stroke(Stroke::new(1.0, BORDER))
+                    .stroke(Stroke::new(1.0_f32, BORDER))
                     .inner_margin(egui::Margin::symmetric(18, 6)),
             )
             .show(ctx, |ui| {
@@ -749,7 +749,7 @@ impl KARMALauncherApp {
         let dc_full_w = ui.available_width();
         egui::Frame::new()
             .fill(BG_CARD)
-            .stroke(Stroke::new(1.0, BORDER))
+            .stroke(Stroke::new(1.0_f32, BORDER))
             .corner_radius(CornerRadius::same(7))
             .inner_margin(egui::Margin::symmetric(12, 8))
             .show(ui, |ui| {
@@ -858,7 +858,7 @@ impl KARMALauncherApp {
 
                     egui::Frame::new()
                         .fill(BG_CARD)
-                        .stroke(Stroke::new(1.0, BORDER))
+                        .stroke(Stroke::new(1.0_f32, BORDER))
                         .corner_radius(CornerRadius::same(8))
                         .inner_margin(egui::Margin::same(10))
                         .show(ui, |ui| {
@@ -916,7 +916,7 @@ impl KARMALauncherApp {
 
                                             let resp = egui::Frame::new()
                                                 .fill(row_bg)
-                                                .stroke(Stroke::new(1.0, row_border))
+                                                .stroke(Stroke::new(1.0_f32, row_border))
                                                 .corner_radius(CornerRadius::same(7))
                                                 .inner_margin(egui::Margin::symmetric(10, 9))
                                                 .show(ui, |ui| {
@@ -1679,7 +1679,7 @@ impl KARMALauncherApp {
                     let active = self.profile.selected_character_id.as_deref() == Some(&ch.id);
                     egui::Frame::new()
                         .fill(if active { BG_SELECTED } else { BG_CARD_ALT })
-                        .stroke(Stroke::new(1.0, if active { ACCENT } else { BORDER }))
+                        .stroke(Stroke::new(1.0_f32, if active { ACCENT } else { BORDER }))
                         .corner_radius(CornerRadius::same(6))
                         .inner_margin(egui::Margin::same(10))
                         .show(ui, |ui| {
@@ -2064,7 +2064,7 @@ impl KARMALauncherApp {
 
                         egui::Frame::new()
                             .fill(BG_INPUT)
-                            .stroke(Stroke::new(1.0, BORDER))
+                            .stroke(Stroke::new(1.0_f32, BORDER))
                             .corner_radius(CornerRadius::same(6))
                             .inner_margin(egui::Margin::same(10))
                             .show(ui, |ui| {
@@ -2537,7 +2537,7 @@ impl KARMALauncherApp {
             .frame(
                 egui::Frame::new()
                     .fill(BG_CARD)
-                    .stroke(Stroke::new(1.5, ACCENT))
+                    .stroke(Stroke::new(1.5_f32, ACCENT))
                     .corner_radius(CornerRadius::same(10))
                     .inner_margin(egui::Margin::same(16)),
             )
@@ -2664,7 +2664,7 @@ impl KARMALauncherApp {
             .show(ctx, |ui| {
                 egui::Frame::new()
                     .fill(BG_CARD)
-                    .stroke(Stroke::new(1.5, border))
+                    .stroke(Stroke::new(1.5_f32, border))
                     .corner_radius(CornerRadius::same(8))
                     .inner_margin(egui::Margin::symmetric(14, 10))
                     .show(ui, |ui| {
