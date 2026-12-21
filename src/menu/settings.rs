@@ -209,7 +209,7 @@ impl KARMAState {
                     "Block ALL Game Input While Menu Open",
                     self.cfg.block_all_game_input_while_open,
                     Action::ToggleBlockAllGameInput,
-                    "OFF (default): you can walk/drive/aim while the menu is open. ON: blocks game input!",
+                    "OFF (default): move, drive & aim while menu is open. ON: blocks game input!",
                     true,
                 ));
                 items.push(MenuItem::toggle(
