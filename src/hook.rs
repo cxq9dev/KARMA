@@ -76856,7 +76856,7 @@ fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) 
                 && let Some(ent_id) = trainer::safe_read::<u32>((ped + rvas.ped_entity_id) as usize)
                 && read_ped_current_stance(base, rvas, ent_id).unwrap_or(0) == 2
             {
-                apply_ped_stance_native(base, rvas, ped, 0, true);
+                apply_ped_stance_native(base, rvas, ped, 0, false);
             }
             log_diag_breadcrumb("[CRAWL] off");
         }
@@ -76888,7 +76888,8 @@ fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) 
     // Turning over / transitions pass through other stances for about a second; only re-prone
     // once the stance has stayed non-prone for several checks, so the native roll is not interrupted.
     let checks = CRAWL_NONPRONE_CHECKS.fetch_add(1, Ordering::Relaxed) + 1;
-    if checks < CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE || !ped_can_go_prone(base, rvas, ent_id) {
+    let needed = if cur == 0 { 1 } else { CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE };
+    if checks < needed || !ped_can_go_prone(base, rvas, ent_id) {
         return;
     }
     CRAWL_NONPRONE_CHECKS.store(0, Ordering::Relaxed);
