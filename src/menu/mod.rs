@@ -27588,7 +27588,6 @@ mod tests {
         assert!(ws.iter().any(|it| it.label == "Sub-Motion Style (Within Archetype)"));
         // Applying an NPC walk archetype cancels Combat Walk (Action Mode would mask the gait)
         // AND resets any stale Sub-Motion Style override from the previous archetype!
-        s.execute(Action::ToggleCombatWalk, 0);
         assert!(s.combat_walk);
         s.movement_clipset_style = 2;
         s.execute(Action::ApplyNpcWalkArchetype(0x12345678), 0);
