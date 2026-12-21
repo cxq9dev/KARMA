@@ -76890,8 +76890,10 @@ fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) 
     }
     // Turning over / transitions pass through other stances for about a second; only re-prone
     // once the stance has stayed non-prone for several checks, so the native roll is not interrupted.
+    // While actively aiming, re-prone immediately: aiming raises the ped to crouch (stance 1) and
+    // the anti-flicker wait leaves the player standing upright instead of shooting from prone.
     let checks = CRAWL_NONPRONE_CHECKS.fetch_add(1, Ordering::Relaxed) + 1;
-    let needed = if cur == 0 { 1 } else { CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE };
+    let needed = crawl_reprone_threshold(cur, is_player_aiming_live(base, rvas, ped));
     if checks < needed || !ped_can_go_prone(base, rvas, ent_id) {
         return;
     }
@@ -76903,6 +76905,18 @@ fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) 
 
 static CRAWL_NONPRONE_CHECKS: AtomicU32 = AtomicU32::new(0);
 const CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE: u32 = 10;
+
+/// Checks required before Crawl re-applies Prone: standing (`0`) is always immediate, aiming is
+/// immediate in any transitional stance (the game raises the ped to crouch when aiming), and
+/// otherwise the ~1 s anti-flicker wait lets the native turn-over animation finish cleanly.
+#[inline]
+fn crawl_reprone_threshold(cur_stance: u32, aiming: bool) -> u32 {
+    if cur_stance == 0 || aiming {
+        1
+    } else {
+        CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE
+    }
+}
 
 /// Verified 12-byte command struct for `door_set_flag_layer(door_sys, layer, &DoorFlagCmd, flag)`.
 #[repr(C)]
@@ -127780,5 +127794,24 @@ mod tests {
         // Verify One-Hit Kill (1000x -> 18_000.0) & Tranquilizer Non-Lethal (1.0) math on live `18.0`.
         assert_eq!(compute_overridden_weapon_damage(18.0, 1000.0, false), 18_000.0);
         assert_eq!(compute_overridden_weapon_damage(18.0, 1.0, true), 1.0);
+    }
+
+    #[test]
+    fn v433_crawl_reprone_threshold_is_immediate_when_standing_or_aiming() {
+        // Standing is always re-proned on the first check.
+        assert_eq!(crawl_reprone_threshold(0, false), 1);
+        assert_eq!(crawl_reprone_threshold(0, true), 1);
+        // Aiming raises the ped to crouch (stance 1): re-prone immediately instead of waiting ~1 s.
+        assert_eq!(crawl_reprone_threshold(1, true), 1);
+        assert_eq!(crawl_reprone_threshold(3, true), 1);
+        // Not aiming: keep the anti-flicker wait so the native turn-over animation is not interrupted.
+        assert_eq!(
+            crawl_reprone_threshold(1, false),
+            CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE
+        );
+        assert_eq!(
+            crawl_reprone_threshold(3, false),
+            CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE
+        );
     }
 }
