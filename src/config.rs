@@ -1480,7 +1480,6 @@ pub struct KARMAConfig {
     pub spawn_inside_vehicle: bool,
     pub clock_24h: bool,
     pub cinematic_bars: bool,
-    pub crosshair_style: usize,
     pub show_notifications: bool,
     pub startup_toast: bool,
     pub show_instructional: bool,
@@ -1964,7 +1963,6 @@ impl Default for KARMAConfig {
             spawn_inside_vehicle: false,
             clock_24h: true,
             cinematic_bars: false,
-            crosshair_style: 0,
             show_notifications: true,
             startup_toast: true,
             show_instructional: true,
@@ -2467,11 +2465,6 @@ impl KARMAConfig {
                 ("hud", "clock_24h") => cfg.clock_24h = b(),
                 // Never restore `cinematic_bars = true` across restarts so users never get stuck with black bars.
                 ("hud", "cinematic_bars") => cfg.cinematic_bars = false,
-                ("hud", "crosshair_style") => {
-                    if let Ok(idx) = v.parse::<usize>() {
-                        cfg.crosshair_style = idx.min(4);
-                    }
-                }
                 ("hud", "show_notifications") => cfg.show_notifications = b(),
                 ("hud", "startup_toast")
                 | ("settings", "startup_toast")
@@ -3573,7 +3566,6 @@ impl KARMAConfig {
              display_xyzh = {}\n\
              clock_24h = {}\n\
              cinematic_bars = {}\n\
-             crosshair_style = {}\n\
              show_notifications = {}\n\
              startup_toast = {}\n\
              show_instructional = {}\n\
@@ -3885,7 +3877,6 @@ impl KARMAConfig {
             b(self.display_xyzh),
             b(self.clock_24h),
             b(false), // Never persist cinematic letterbox bars across restarts!
-            self.crosshair_style,
             b(self.show_notifications),
             b(self.startup_toast),
             b(self.show_instructional),
@@ -6003,7 +5994,6 @@ mod tests {
             assert!(c.menu_pos_x.is_finite() && (-0.055..=0.72).contains(&c.menu_pos_x), "{ctx}: menu_pos_x={}", c.menu_pos_x);
             assert!(c.menu_pos_y.is_finite() && (-0.065..=0.55).contains(&c.menu_pos_y), "{ctx}: menu_pos_y={}", c.menu_pos_y);
             assert!(c.sound_volume <= 100, "{ctx}: sound_volume={}", c.sound_volume);
-            assert!(c.crosshair_style <= 4, "{ctx}: crosshair_style={}", c.crosshair_style);
             assert!(c.radar_zoom_scale.is_finite() && (0.25..=4.0).contains(&c.radar_zoom_scale), "{ctx}: radar_zoom_scale={}", c.radar_zoom_scale);
             assert!(c.ped_density.is_finite() && (0.0..=3.0).contains(&c.ped_density), "{ctx}: ped_density={}", c.ped_density);
             assert!(c.veh_density.is_finite() && (0.0..=3.0).contains(&c.veh_density), "{ctx}: veh_density={}", c.veh_density);
@@ -6083,7 +6073,6 @@ mod tests {
              [audio]\r\n\
              volume = 999999\r\n\
              [hud]\r\n\
-             crosshair_style = 99999\r\n\
              radar_zoom_scale = NaN\r\n\
              [world]\r\n\
              ped_density = inf\r\n\

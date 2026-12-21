@@ -1933,7 +1933,6 @@ pub enum Action {
     ToggleDisplayXyzh,
     ToggleClock24h,
     ToggleCinematicBars,
-    CycleCrosshair,
     ToggleShowNotifications,
     ToggleShowInstructional,
     ToggleShowDescriptionBar,
@@ -3272,7 +3271,6 @@ pub const VISION_PRESETS: &[(&str, &str)] = &[
     ("Drunk Warp", "LIVE HLSL sinusoidal wave distortion + RGB chromatic aberration"),
 ];
 
-pub const CROSSHAIR_STYLES: &[&str] = &["Off", "Classic Dot", "Tactical Cross", "Neon Ring", "Plain Dot"];
 pub const FPS_CAPS: &[(u32, &str)] = &[
     (0, "Uncapped"),
     (30, "30 FPS (Console)"),
@@ -9442,7 +9440,6 @@ impl KARMAState {
             || self.cfg.display_xyzh
             || self.cfg.cinematic_bars
             || self.cfg.uptime_badge
-            || self.cfg.crosshair_style != 0
             || hook::timed_randomizer_hud_active()
             || manual_trans_pad_hud_visible()
     }
@@ -15272,12 +15269,6 @@ impl KARMAState {
             Action::ToggleClock24h => self.cfg.clock_24h = !self.cfg.clock_24h,
             Action::ToggleCinematicBars => {
                 self.cfg.cinematic_bars = !self.cfg.cinematic_bars;
-                self.sync_bridge();
-            }
-            Action::CycleCrosshair => {
-                self.cfg.crosshair_style = ((self.cfg.crosshair_style as i32 + step_dir)
-                    .rem_euclid(CROSSHAIR_STYLES.len() as i32))
-                    as usize;
                 self.sync_bridge();
             }
             Action::ToggleShowNotifications => {
@@ -29071,7 +29062,6 @@ mod tests {
         s.cfg.display_xyzh = false;
         s.cfg.cinematic_bars = false;
         s.cfg.uptime_badge = false;
-        s.cfg.crosshair_style = 0;
         s.cfg.display_speedo = true;
         s.world.in_vehicle = false;
         assert!(s.speedo_should_draw() && s.has_visible_hud());
@@ -30700,7 +30690,7 @@ mod tests {
                         );
                         // Purify guard: the same row (label + action) must never appear twice in
                         // one submenu - the classic "double option" bug after menu reshuffles.
-                        if rows_seen.iter().any(|(l, a)| *l == it.label && *a == it.action) {
+                        if rows_seen.iter().any(|(l, a)| *l == it.label && **a == it.action) {
                             duplicate_rows.push(format!("{sub:?} (dev={dev_mode}): {:?}", it.label));
                         } else {
                             rows_seen.push((&it.label, &it.action));
