@@ -106118,6 +106118,7 @@ extern "system" fn ui_exec_draw_list_detour(filter: u64) {
     }
     if !HIDE_HUD_RENDER_SUPPRESS.load(Ordering::Acquire)
         && crate::config::developer_mode()
+        && ui_diag_env_enabled()
         && filter > 0x10000
     {
         let base = UI_DRAW_LIST_BASE.load(Ordering::Acquire);
@@ -106197,6 +106198,15 @@ fn step_hide_hud_radar(base: u64, rvas: &RvaTable, want_hide: bool) {
 // item can be identified and filtered out when the KARMA crosshair is active.
 static UI_DRAW_LIST_BASE: AtomicU64 = AtomicU64::new(0);
 static UI_DIAG_ORIG_FN: AtomicU64 = AtomicU64::new(0);
+
+/// The draw-list diagnostic temporarily swaps the game's `filter+8` invoke pointer,
+/// which crashed VODKA with `0xC0000005` (`addr=0x8`) when enabled by developer mode alone.
+/// It now additionally requires the `KARMA_UI_DIAG` environment variable, so ordinary
+/// developer mode stays crash-safe while the diagnostic remains available on demand.
+fn ui_diag_env_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("KARMA_UI_DIAG").is_some())
+}
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct UiDiagKey {
