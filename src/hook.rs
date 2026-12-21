@@ -19292,7 +19292,37 @@ fn log_veh_spawn_breadcrumb(msg: &str) {
     }
 }
 
-/// Appends one generic KARMA diagnostic breadcrumb (`[KARMA] ...`) to `karma_proxy.log`
+/// Formats a Unix timestamp as UTC ISO-8601 (`YYYY-MM-DDTHH:MM:SS.mmmZ`), matching the
+/// timestamps written by VODKA's `launcher.log` so frame hitches can be correlated with menu
+/// actions logged in `karma_proxy.log`.
+fn format_utc_timestamp(secs: u64, millis: u32) -> String {
+    let days = (secs / 86_400) as i64;
+    let sod = secs % 86_400;
+    let (h, m, s) = (sod / 3600, (sod % 3600) / 60, sod % 60);
+    // Howard Hinnant's civil-from-days algorithm (proleptic Gregorian calendar).
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let mo = if mp < 10 { mp + 3 } else { mp - 9 };
+    if mo <= 2 {
+        y += 1;
+    }
+    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{m:02}:{s:02}.{millis:03}Z")
+}
+
+fn utc_log_timestamp() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    format_utc_timestamp(now.as_secs(), now.subsec_millis())
+}
+
+/// Appends one generic KARMA diagnostic breadcrumb (`[KARMA] <UTC> ...`) to `karma_proxy.log`
 /// when `proxy_log_enabled` is ON (used for Walk Styles / Combat Walk / inventory diagnostics
 /// so they are not mislabeled with the `[KARMA VehSpawn]` vehicle-spawn prefix).
 fn log_diag_breadcrumb(msg: &str) {
@@ -19308,7 +19338,7 @@ fn log_diag_breadcrumb(msg: &str) {
         .append(true)
         .open(&path)
     {
-        let _ = writeln!(f, "[KARMA] {msg}");
+        let _ = writeln!(f, "[KARMA] {} {msg}", utc_log_timestamp());
         let _ = f.flush();
     }
 }
@@ -100987,23 +101017,40 @@ fn enumerate_supported_loco_motion_types(
 /// Blackboard API (`set_ped_movement_style` / `reset_ped_movement_style`, strictly main-thread safe!).
 fn apply_set_movement_clipset_style(base: u64, rvas: &RvaTable, style: u8) {
     let prev_style = ACTIVE_CLIPSET_STYLE.load(Ordering::Relaxed);
+    let prev_hash = ACTIVE_LOCO_STYLE_HASH.load(Ordering::Relaxed);
     let Some(ped) = read_local_ped(base, rvas) else {
         // Remember menu intent; the game will apply it once a valid ped is available.
         ACTIVE_CLIPSET_STYLE.store(style, Ordering::Relaxed);
+        if crate::proxy_log_enabled() {
+            log_diag_breadcrumb(&format!(
+                "[SUB_MOTION] deferred style={style} prev_style={prev_style} reason=no_local_ped"
+            ));
+        }
         return;
     };
     if style == 0 {
         ACTIVE_CLIPSET_STYLE.store(0, Ordering::Relaxed);
-        if rvas.fn_reset_ped_movement_style != 0 {
+        let reset_present = rvas.fn_reset_ped_movement_style != 0;
+        if reset_present {
             let reset_fn: extern "system" fn(u64) =
                 unsafe { std::mem::transmute((base + rvas.fn_reset_ped_movement_style) as usize) };
             reset_fn(ped);
         }
         ACTIVE_LOCO_STYLE_HASH.store(0, Ordering::Relaxed);
+        if crate::proxy_log_enabled() {
+            log_diag_breadcrumb(&format!(
+                "[SUB_MOTION] reset prev_style={prev_style} cleared_loco_hash=0x{prev_hash:08x} reset_fn_present={reset_present}"
+            ));
+        }
         return;
     }
     if rvas.fn_set_ped_movement_style == 0 {
         ACTIVE_CLIPSET_STYLE.store(prev_style, Ordering::Relaxed);
+        if crate::proxy_log_enabled() {
+            log_diag_breadcrumb(&format!(
+                "[SUB_MOTION] failed style={style} reason=missing_set_ped_movement_style rolled_back_to={prev_style}"
+            ));
+        }
         return;
     }
     let (_arch, supported) = enumerate_supported_loco_motion_types(base, rvas, ped);
@@ -101011,6 +101058,11 @@ fn apply_set_movement_clipset_style(base: u64, rvas: &RvaTable, style: u8) {
     if supported.is_empty() {
         // Nothing applied: never leave the menu thinking a sub-motion style is active.
         ACTIVE_CLIPSET_STYLE.store(prev_style, Ordering::Relaxed);
+        if crate::proxy_log_enabled() {
+            log_diag_breadcrumb(&format!(
+                "[SUB_MOTION] failed style={style} supported_count=0 rolled_back_to={prev_style}"
+            ));
+        }
         return;
     }
     let target_hash = supported[((style as usize) - 1) % supported.len()];
@@ -101019,6 +101071,12 @@ fn apply_set_movement_clipset_style(base: u64, rvas: &RvaTable, style: u8) {
     set_fn(ped, target_hash);
     ACTIVE_CLIPSET_STYLE.store(style, Ordering::Relaxed);
     ACTIVE_LOCO_STYLE_HASH.store(target_hash, Ordering::Relaxed);
+    if crate::proxy_log_enabled() {
+        log_diag_breadcrumb(&format!(
+            "[SUB_MOTION] apply style={style} target_hash=0x{target_hash:08x} supported_count={} prev_style={prev_style}",
+            supported.len()
+        ));
+    }
 }
 
 // ============================================================================
@@ -102224,18 +102282,19 @@ fn scan_human_npc_walk_styles(base: u64, rvas: &RvaTable, force: bool) -> usize 
             .append(true)
             .open(&path)
         {
+            let ts = utc_log_timestamp();
             let _ = writeln!(
                 f,
-                "[KARMA] [LOCO_ARCH_SCAN] total_mgr_archs={total_mgr_archs} human_archs={} roots={human_roots:08x?}",
+                "[KARMA] {ts} [LOCO_ARCH_SCAN] total_mgr_archs={total_mgr_archs} human_archs={} roots={human_roots:08x?}",
                 entries.len()
             );
             for line in &scan_log {
-                let _ = writeln!(f, "[KARMA] {line}");
+                let _ = writeln!(f, "[KARMA] {ts} {line}");
             }
             if !log_details {
                 let _ = writeln!(
                     f,
-                    "[KARMA] [LOCO_ARCH_SCAN] per-archetype details suppressed ({} entries); enable Developer Mode for the full dump.",
+                    "[KARMA] {ts} [LOCO_ARCH_SCAN] per-archetype details suppressed ({} entries); enable Developer Mode for the full dump.",
                     entries.len()
                 );
             }
@@ -119166,6 +119225,23 @@ mod tests {
         let _ = walk_style_scan_seq();
         let _ = applied_walk_arch_hash();
         let _ = last_copied_walk_npc_name();
+    }
+
+    #[test]
+    fn utc_diag_timestamp_matches_vodka_iso8601_format() {
+        assert_eq!(format_utc_timestamp(0, 0), "1970-01-01T00:00:00.000Z");
+        assert_eq!(
+            format_utc_timestamp(1_700_000_000, 123),
+            "2023-11-14T22:13:20.123Z"
+        );
+        // Leap day 2024-02-29 23:59:59.999 UTC
+        assert_eq!(
+            format_utc_timestamp(1_709_251_199, 999),
+            "2024-02-29T23:59:59.999Z"
+        );
+        let now = utc_log_timestamp();
+        assert_eq!(now.len(), 24, "expected YYYY-MM-DDTHH:MM:SS.mmmZ: {now}");
+        assert!(now.ends_with('Z'));
     }
 
     #[test]
