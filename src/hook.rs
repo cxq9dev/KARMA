@@ -76850,6 +76850,7 @@ fn local_firearm_drawn(base: u64, rvas: &RvaTable) -> bool {
 /// animal players are skipped). OFF drops back to Standing if still prone.
 fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) {
     if !active {
+        CRAWL_NONPRONE_CHECKS.store(0, Ordering::Relaxed);
         if CRAWL_WEAPONS_WAS_ACTIVE.swap(false, Ordering::Relaxed) {
             if let Some(ped) = read_local_ped(base, rvas)
                 && let Some(ent_id) = trainer::safe_read::<u32>((ped + rvas.ped_entity_id) as usize)
@@ -76880,13 +76881,24 @@ fn step_crawl_with_weapons(base: u64, rvas: &RvaTable, active: bool, tick: u64) 
         return;
     }
     let cur = read_ped_current_stance(base, rvas, ent_id).unwrap_or(0);
-    if cur == 2 || !ped_can_go_prone(base, rvas, ent_id) {
+    if cur == 2 {
+        CRAWL_NONPRONE_CHECKS.store(0, Ordering::Relaxed);
         return;
     }
+    // Turning over / transitions pass through other stances for about a second; only re-prone
+    // once the stance has stayed non-prone for several checks, so the native roll is not interrupted.
+    let checks = CRAWL_NONPRONE_CHECKS.fetch_add(1, Ordering::Relaxed) + 1;
+    if checks < CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE || !ped_can_go_prone(base, rvas, ent_id) {
+        return;
+    }
+    CRAWL_NONPRONE_CHECKS.store(0, Ordering::Relaxed);
     if apply_ped_stance_native(base, rvas, ped, 2, true) {
         log_diag_breadcrumb(&format!("[CRAWL] prone applied stance_before={cur}"));
     }
 }
+
+static CRAWL_NONPRONE_CHECKS: AtomicU32 = AtomicU32::new(0);
+const CRAWL_NONPRONE_CHECKS_BEFORE_REPRONE: u32 = 10;
 
 /// Verified 12-byte command struct for `door_set_flag_layer(door_sys, layer, &DoorFlagCmd, flag)`.
 #[repr(C)]
