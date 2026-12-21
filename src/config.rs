@@ -5175,8 +5175,10 @@ mod tests {
     #[test]
     fn wave2_weapon_settings_round_trip_and_clamp() {
         let mut cfg = KARMAConfig::default();
-        assert!(cfg.modern_ui);
-        cfg.modern_ui = false;
+        // First-install look is Classic (modern_ui off) with the Obsidian Black title box.
+        assert!(!cfg.modern_ui);
+        assert_eq!(cfg.titlebox, Rgba::new(12, 12, 16, 255));
+        cfg.modern_ui = true;
         cfg.gravity_gun_dist = 14.0;
         cfg.gravity_gun_force = 110.0;
         cfg.gravity_gun_include_props = false;
@@ -5184,7 +5186,7 @@ mod tests {
         cfg.car_launch_random = false;
 
         let parsed = KARMAConfig::parse_ini(&cfg.format_ini());
-        assert!(!parsed.modern_ui);
+        assert!(parsed.modern_ui);
         assert!((parsed.gravity_gun_dist - 14.0).abs() < 1e-3);
         assert!((parsed.gravity_gun_force - 110.0).abs() < 1e-3);
         assert!(!parsed.gravity_gun_include_props);
