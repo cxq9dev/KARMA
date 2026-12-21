@@ -2596,7 +2596,6 @@ pub enum Action {
     ClearTirednessEyeBags(bool),
     ToggleNativeFirstPerson,
     // v3.2.2 Schema v41 Community Mega-Wave
-    ToggleHoldCrouchProne,
     ToggleCrawlWithWeapons,
     UnlockAndOpenNearbyDoors,
     ToggleAutoUnlockDoors,
@@ -5690,7 +5689,6 @@ impl KARMAState {
         if self.wep_anywhere { mask_ex |= hook::LOOP_EX_WEAPONS_ANYWHERE; }
         if self.hurt_protected_npcs { mask_ex |= hook::LOOP_EX_HURT_PROTECTED_NPCS; }
         if self.native_first_person { mask_ex |= hook::LOOP_EX_NATIVE_FIRST_PERSON; }
-        if self.hold_crouch_prone { mask_ex |= hook::LOOP_EX_HOLD_CROUCH_PRONE; }
         if self.auto_unlock_doors { mask_ex |= hook::LOOP_EX_AUTO_UNLOCK_DOORS; }
         if self.multi_dismember { mask_ex |= hook::LOOP_EX_MULTI_DISMEMBER; }
         if self.combat_walk { mask_ex |= hook::LOOP_EX_COMBAT_WALK; }
@@ -22741,23 +22739,6 @@ impl KARMAState {
                     self.first_person_in_vehicle_only,
                 );
             }
-            Action::ToggleHoldCrouchProne => {
-                self.hold_crouch_prone = !self.hold_crouch_prone;
-                self.cfg.hold_crouch_prone = self.hold_crouch_prone;
-                let _ = self.cfg.save(&self.stuff_dir);
-                self.sync_hook_loops();
-                self.push_toast(
-                    "Hold Crouch -> Prone",
-                    if self.hold_crouch_prone { "ON (Commando)" } else { "OFF (Vanilla)" },
-                    if self.hold_crouch_prone {
-                        "Hold LCtrl / C / L3 (0.3s) on foot to go Prone instead of Rest!"
-                    } else {
-                        "Restored vanilla crouch / rest hold behavior."
-                    },
-                    Duration::from_secs(3),
-                    self.hold_crouch_prone,
-                );
-            }
             Action::ToggleCrawlWithWeapons => {
                 self.crawl_with_weapons = !self.crawl_with_weapons;
                 self.sync_hook_loops();
@@ -27540,13 +27521,6 @@ mod tests {
         let _ = std::fs::create_dir_all(&dir);
         let mut s = KARMAState::new_in_dir(dir.clone());
 
-        // 1. Hold Crouch -> Prone toggle syncs LOOP_EX_HOLD_CROUCH_PRONE + config persistence.
-        assert!(!s.hold_crouch_prone);
-        s.execute(Action::ToggleHoldCrouchProne, 0);
-        assert!(s.hold_crouch_prone);
-        assert!(s.cfg.hold_crouch_prone);
-        assert_ne!(hook::active_loop_mask_ex() & hook::LOOP_EX_HOLD_CROUCH_PRONE, 0);
-
         // 1b. Crawl With Weapons toggle syncs LOOP_EX2_CRAWL_WEAPONS (session only, not persisted).
         assert!(!s.crawl_with_weapons);
         s.execute(Action::ToggleCrawlWithWeapons, 0);
@@ -27595,7 +27569,6 @@ mod tests {
         // 6. Verify all new menu entries & cleanroom renames are present across submenus.
         s.current_sub = SubmenuId::PlayerAnimations;
         let pa = s.build_items();
-        assert!(pa.iter().any(|it| it.label == "Hold Crouch -> Prone (Commando)"));
         assert!(pa.iter().any(|it| it.label == "Go Prone (Commando Crawl)"));
         assert!(pa.iter().any(|it| it.label == "Cover / Rest (Kneel-Sit)"));
 
@@ -27672,14 +27645,12 @@ mod tests {
 
         // 7. Vanilla reset clears ALL v3.2.2 loops cleanly!
         s.reset_all_to_vanilla();
-        assert!(!s.hold_crouch_prone);
         assert!(!s.auto_unlock_doors);
         assert!(!s.multi_dismember);
         assert!(!s.combat_walk);
         assert_eq!(
             hook::active_loop_mask_ex()
-                & (hook::LOOP_EX_HOLD_CROUCH_PRONE
-                    | hook::LOOP_EX_AUTO_UNLOCK_DOORS
+                & (hook::LOOP_EX_AUTO_UNLOCK_DOORS
                     | hook::LOOP_EX_MULTI_DISMEMBER
                     | hook::LOOP_EX_COMBAT_WALK),
             0

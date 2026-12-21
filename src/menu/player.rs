@@ -2970,13 +2970,6 @@ impl KARMAState {
                 items.push(MenuItem::option("Use Nearest World Scenario", Action::PlayerEmoteAction(0), "Native TASK_USE_NEAREST_SCENARIO_TO_POS with enter anim (sit, lean, ATM, prop)!", true));
                 items.push(MenuItem::option("Hands Up / Surrender", Action::PlayerEmoteAction(1), "Native TASK_HANDS_UP (clean NULL facing + surrender pose)!", true));
                 items.push(MenuItem::toggle(
-                    "Hold Crouch -> Prone (Commando)",
-                    self.hold_crouch_prone,
-                    Action::ToggleHoldCrouchProne,
-                    "Hold LCtrl / C / L3 (0.3s) on foot to enter native Prone crawl instead of Rest!",
-                    true,
-                ));
-                items.push(MenuItem::toggle(
                     "Crawl With Weapons",
                     self.crawl_with_weapons,
                     Action::ToggleCrawlWithWeapons,
