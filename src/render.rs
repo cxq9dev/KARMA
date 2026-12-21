@@ -13352,6 +13352,9 @@ mod tests {
         let mut state = KARMAState::new();
         state.stuff_dir = tmp.path().to_path_buf();
         state.is_open = true;
+        // This section asserts the Modern panel's card cache; Classic is the install default, so
+        // opt in explicitly instead of inheriting whatever config the environment provides.
+        state.cfg.modern_ui = true;
         let mut renderer = KARMARenderer::new();
         renderer.suppress_external_hud_overlays = true;
 
