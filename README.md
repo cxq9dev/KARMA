@@ -40,5 +40,3 @@ If your launcher already uses `F7`, change `open_key` under `[settings]` in `kar
 
 - Guides: [Install](docs/INSTALL.md) · [Features](docs/FEATURES.md) · [Multiplayer](docs/MULTIPLAYER.md) · [Dedicated Servers](docs/DEDICATED_SERVERS.md) · [Lua Scripting](docs/LUA_SCRIPTING.md) · [Plugin SDK](docs/PLUGIN_SDK.md) · [Relay Hosting](docs/RELAY_HOSTING.md) · [Wire Protocol](docs/MP_WIRE_PROTOCOL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Addons](docs/ADDONS_AND_CUSTOMIZATION_GUIDE.md) · [Known Issues](docs/KNOWN_ISSUES.md)
 - Source & License: **100% open-source under the [MIT License](LICENSE)** — full Rust workspace including the DX12 overlay/trainer core (`src/`), universal proxy (`proxy/`), multiplayer protocol & relay (`crates/karma-mp-proto`, `crates/karma-relay`), dedicated server (`crates/karma-server`), standalone launcher (`crates/karma-launcher`), plugin SDK (`crates/karma-plugin-sdk`), installer, language packs, and docs.
-
-Optional tips to support development: https://ko-fi.com/joetty

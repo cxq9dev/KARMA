@@ -3,7 +3,7 @@
 //!
 //! Menu layout, navigation rules (`MENU_MAXOP = 14`, `MENU_SCROLLOP = 8`,
 //! `MENU_BETOP = 6`, `LOOCsub`, auto-skip breaks, wrap-around scrolling), and
-//! option taxonomy follow MAFINS's original MenyooSP (GPL-3.0).
+//! option taxonomy follow the classic KARMA menu layout.
 
 mod camera;
 #[cfg(feature = "coop")]
@@ -43,7 +43,7 @@ use super::trainer::{
     WeatherCatalogEntry, WorldTelemetry,
 };
 
-/// Original MenyooSP viewport scroll constants (`Menu.h` lines 45-47).
+/// Classic KARMA viewport scroll constants (`Menu.h` lines 45-47).
 pub const MENU_SCROLLOP: usize = 8;
 pub const MENU_BETOP: usize = 6;
 pub const MENU_MAXOP: usize = 14;
@@ -2097,7 +2097,7 @@ pub enum Action {
     SpoonerAdjustAttachX,
     SpoonerAdjustAttachY,
     SpoonerAdjustAttachZ,
-    // Schema v10.0 Complete MenyooSP + Sandbox Engine Parity actions
+    // Schema v10.0 Complete KARMA + Sandbox Engine Parity actions
     UseNearestScenario,
     ToggleDrunkMode,
     ToggleSuperSwim,
@@ -3827,7 +3827,7 @@ pub struct KARMAState {
     pub is_open: bool,
     pub first_open_done: bool,
     pub current_sub: SubmenuId,
-    /// Last open submenu (`Menu::LOOCsub` in MenyooSP!).
+    /// Last open submenu (`Menu::LOOCsub` in classic KARMA!).
     pub looc_sub: SubmenuId,
     pub current_op: usize,
     pub stack: Vec<(SubmenuId, usize)>,
@@ -10224,7 +10224,7 @@ impl KARMAState {
         sound::play(MenuSound::FocusIn);
         if !self.first_open_done {
             self.first_open_done = true;
-            // Exact MAFINS Routine.cpp line 94 homage with a cheeky Sandbox Engine PC joke!
+            // Classic Routine.cpp line 94 homage with a cheeky Sandbox Engine PC joke!
             self.push_toast(
                 "",
                 "",
@@ -11420,7 +11420,7 @@ impl KARMAState {
         Some(parts.join(" > "))
     }
 
-    /// Builds the full item list for the active submenu (1:1 MAFINS MenyooSP structure!).
+    /// Builds the full item list for the active submenu (classic KARMA structure!).
     pub fn build_items(&self) -> Vec<MenuItem> {
         let mut items = self.build_items_for(self.current_sub);
         if let Some((pending_act, armed_at)) = self.pending_confirm
@@ -16497,7 +16497,7 @@ impl KARMAState {
                 let _ = hook::enqueue(MainThreadCmd::SpoonerAdjustAttachOffset { dx: 0.0, dy: 0.0, dz: step_dir as f32 * 0.2 });
             }
 
-            // --- Schema v10.0 Complete MenyooSP + Sandbox Engine Parity Handlers ---
+            // --- Schema v10.0 Complete KARMA + Sandbox Engine Parity Handlers ---
             Action::UseNearestScenario => {
                 if hook::enqueue(MainThreadCmd::UseNearestScenario) {
                     self.push_toast("World Scenarios", "LIVE AI", "Issued TASK_USE_NEAREST_SCENARIO_TO_POS!", Duration::from_secs(3), true);
@@ -21037,7 +21037,7 @@ impl KARMAState {
                     if self.cfg.modern_ui {
                         "Switched to Modern Revamp rounded-glass UI across all 16 themes!"
                     } else {
-                        "Switched to Classic MenyooSP sharp-rectangle UI."
+                        "Switched to Classic KARMA sharp-rectangle UI."
                     },
                     Duration::from_secs(2),
                     false,

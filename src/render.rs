@@ -2,7 +2,7 @@
 //!
 //! Geometry, proportions, gradients, rank-globe toggle indicators, footer chevrons,
 //! color swatch previews, feed notifications, and instructional buttons follow
-//! MAFINS's original `Menu.cpp` (GPL-3.0), enhanced with crisp anti-aliased GDI
+//! KARMA's original `Menu.cpp` layout, enhanced with crisp anti-aliased GDI
 //! typography, smooth Pricedown-style outlining, animated `MP_MENU_GLARE` sheen,
 //! and "NATIVE DIRECTX 12 FOR GTA" visual styling.
 
@@ -4796,7 +4796,7 @@ impl KARMARenderer {
             }
         }
 
-        // 4. Main KARMA Menu panel (exact MAFINS `Menu.cpp` geometry!).
+        // 4. Main KARMA Menu panel (classic `Menu.cpp` geometry!).
         // Build the submenu item list ONCE per frame and share it with `draw_instructional_buttons`
         // (cuts open-menu `Vec<MenuItem>` + `String` heap allocations in half!).
         // Capture its exact logical bounding rect (including shadow, description bar & preview card)

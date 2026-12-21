@@ -388,7 +388,7 @@ impl RelayRegion {
             Self::UsEast => OFFICIAL_PUBLIC_RELAY_ADDR,
             Self::EuCentral => OFFICIAL_EU_PUBLIC_RELAY_ADDR,
             Self::Sa => OFFICIAL_SA_PUBLIC_RELAY_ADDR,
-            Self::ApEast => "ap-east.relay.menyoo.net:27019",
+            Self::ApEast => "ap-east.relay.karma.invalid:27019",
             _ => "",
         }
     }

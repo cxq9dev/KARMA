@@ -7668,7 +7668,7 @@ mod tests {
             let bg = postfx::find_default_backdrop(&state.stuff_dir)
                 .and_then(|p| postfx::load_png_backdrop(&p, CANVAS_W, CANVAS_H));
 
-            // 1. Pure 1:1 MAFINS Menyoo Classic Cyan Main Menu over real DirectX 12 3D frame!
+            // 1. Pure 1:1 KARMA Classic Cyan Main Menu over real DirectX 12 3D frame!
             state.cfg = config::KARMAConfig::default();
             state.current_sub = menu::SubmenuId::MainMenu;
             state.current_op = 0;

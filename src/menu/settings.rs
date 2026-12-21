@@ -459,7 +459,7 @@ impl KARMAState {
 
             SubmenuId::SettingsThemes => {
                 let ui_style_lbl = if self.cfg.modern_ui { "Modern Revamp" } else { "Classic" };
-                items.push(MenuItem::slider("UI Style", ui_style_lbl.into(), Action::ToggleModernUi, "Switch between Modern Revamp (rounded glass cards & pill highlights) and Classic MenyooSP", true));
+                items.push(MenuItem::slider("UI Style", ui_style_lbl.into(), Action::ToggleModernUi, "Switch between Modern Revamp (rounded glass cards & pill highlights) and Classic KARMA", true));
                 items.push(MenuItem::option("Save Current Theme As... (.ini)", Action::OpenTextPrompt(TextPromptKind::SaveCustomTheme), "Export your custom colours & fonts to karmaStuff/Themes/", true));
                 if !self.custom_themes.is_empty() {
                     items.push(MenuItem::sep("---Saved Custom Themes---"));
@@ -955,7 +955,7 @@ impl KARMAState {
                 items.push(MenuItem::tag("Active Loop Mask", format!("0x{:07X} (V:{} P:{} W:{} M:{})", hook::active_loop_mask(), hook::spawn_success_count(), hook::prop_spawn_success_count(), hook::weapons_given_count(), hook::meteors_dropped_count()), "Active main-thread cheat bitmask & live execution counters", true));
             }
 
-            // Exact MAFINS `Settings.cpp` layout + Sound Settings, Keybind & Info Bar toggle!
+            // Classic `Settings.cpp` layout + Sound Settings, Keybind & Info Bar toggle!
             _ => return None,
         }
         Some(items)

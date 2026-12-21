@@ -128,7 +128,7 @@ fn build_vs_version_info_blob(major: u16, minor: u16, patch: u16, build: u16) ->
         build_string_entry("FileDescription", file_desc),
         build_string_entry("FileVersion", &ver_str),
         build_string_entry("InternalName", internal_name),
-        build_string_entry("LegalCopyright", "MIT License (c) 2026 joeplenty"),
+        build_string_entry("LegalCopyright", "MIT License (c) 2026 KARMA"),
         build_string_entry("OriginalFilename", orig_filename),
         build_string_entry("ProductName", "KARMA DX12"),
         build_string_entry("ProductVersion", &ver_str),

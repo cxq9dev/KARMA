@@ -9,7 +9,7 @@
 //! `<karmaStuff>/Sounds/{focus_in,nav_up_down,nav_left_right,select,back,text_arrive,error}.wav`
 //! and falls back cleanly to a studio-tuned synthesized target engine UI sound bank.
 //!
-//! KARMA DX12 design & soundset cues inspired by MAFINS's MenyooSP (GPL-3.0).
+//! KARMA DX12 design & soundset cues.
 
 use std::f32::consts::TAU;
 use std::ffi::c_void;

@@ -99,7 +99,7 @@ fn build_vs_version_info_blob(major: u16, minor: u16, patch: u16, build: u16) ->
         build_string_entry("FileDescription", "KARMA DX12 Chaos & Fun Pack"),
         build_string_entry("FileVersion", &ver_str),
         build_string_entry("InternalName", "karma_chaos_pack"),
-        build_string_entry("LegalCopyright", "MIT License (c) 2026 joeplenty"),
+        build_string_entry("LegalCopyright", "MIT License (c) 2026 KARMA"),
         build_string_entry("OriginalFilename", "karma_chaos_pack.dll"),
         build_string_entry("ProductName", "KARMA DX12 Chaos Pack"),
         build_string_entry("ProductVersion", &ver_str),

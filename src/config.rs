@@ -1,7 +1,7 @@
 //! KARMA PC themes, typography presets, RGBA colors, and `karmaStuff/karmaConfig.ini`
-//! persistence (matching MAFINS's original MenyooSP `Settings.cpp` & `MenuConfig.cpp`).
+//! persistence (matching the classic KARMA `Settings.cpp` & `MenuConfig.cpp`).
 //!
-//! Includes all 12 official MAFINS themes plus 4 GTA / DirectX 12 revamp themes.
+//! Includes all 12 classic KARMA themes plus 4 GTA / DirectX 12 revamp themes.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -883,7 +883,7 @@ impl Rgba {
     }
 }
 
-/// GTA V / KARMA font identifiers (`GTAfont` in `MenyooSP/Scripting/enums.h`).
+/// GTA V / KARMA font identifiers (`GTAfont` in `enums.h`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum MenuFont {
@@ -950,9 +950,9 @@ pub struct KARMATheme {
     pub font_breaks: MenuFont,
 }
 
-/// Full catalog: 1:1 Classic KARMA Cyan default + GTA Neon themes + all 12 exact `Settings.cpp` MAFINS themes!
+/// Full catalog: 1:1 Classic KARMA Cyan default + GTA Neon themes + all 12 exact classic `Settings.cpp` themes!
 pub const THEMES: &[KARMATheme] = &[
-    // 0: Exact MAFINS Menu.cpp lines 150-158 1:1 original KARMA PC default!
+    // 0: Classic KARMA Cyan 1:1 original KARMA PC default!
     KARMATheme {
         name: "KARMA Classic Cyan",
         gradients: true,
@@ -1032,7 +1032,7 @@ pub const THEMES: &[KARMATheme] = &[
         font_selection: MenuFont::Impact,
         font_breaks: MenuFont::Italic,
     },
-    // --- Official MAFINS MenyooSP Settings.cpp lines 442-455 themes ---
+    // --- Classic KARMA Settings.cpp themes ---
     KARMATheme {
         name: "Black & Green",
         gradients: true,
@@ -1528,7 +1528,7 @@ pub struct KARMAConfig {
     pub ped_density: f32,
     pub veh_density: f32,
     pub proxy_log_enabled: bool,
-    /// Modern rounded-glass Revamp UI (true, default) vs Classic sharp-rect MenyooSP UI (false).
+    /// Modern rounded-glass Revamp UI (true, default) vs Classic sharp-rect KARMA UI (false).
     pub modern_ui: bool,
 
     // Persisted Gravity Gun & Vehicle Launch Gun tuning (clamped on load/save).

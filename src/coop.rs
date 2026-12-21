@@ -273,7 +273,7 @@ impl RelayRegion {
             Self::UsEast => OFFICIAL_PUBLIC_RELAY_ADDR,
             Self::EuCentral => OFFICIAL_EU_PUBLIC_RELAY_ADDR,
             Self::Sa => OFFICIAL_SA_PUBLIC_RELAY_ADDR,
-            Self::ApEast => "ap-east.relay.menyoo.net:27019",
+            Self::ApEast => "ap-east.relay.karma.invalid:27019",
             _ => "",
         }
     }
@@ -5080,7 +5080,7 @@ pub fn probe_regions_blocking() -> Vec<RegionProbeInfo> {
     let mut resolved_targets: Vec<(RelayRegion, String, Option<SocketAddr>)> =
         Vec::with_capacity(targets.len());
     for (region, ep) in targets {
-        // Short-circuit unhosted `*.relay.menyoo.net` placeholders immediately (zero OS DNS stall!)
+        // Short-circuit unhosted `*.relay.karma.invalid` placeholders immediately (zero OS DNS stall!)
         // so `Auto` probes BOTH live official public relays (`147.224.15.4:27019` US-East &
         // `130.61.47.123:27019` EU-Central + Alt STUN `:27020`) in parallel in <200 ms!
         let sa = if ep.is_empty() || is_unhosted_default_relay_host(&ep) {
@@ -5413,7 +5413,7 @@ const NO_RELAY_ACTIONABLE_MSG: &str =
 
 #[inline]
 fn is_unhosted_default_relay_host(addr: &str) -> bool {
-    addr.trim().to_ascii_lowercase().contains(".relay.menyoo.net")
+    addr.trim().to_ascii_lowercase().contains(".relay.karma.invalid")
 }
 
 #[inline]
@@ -10915,7 +10915,7 @@ fn is_plausible_bare_hostname(s: &str) -> bool {
 /// - `"warfrost.com UHE-TZA"` -> `(Some("warfrost.com:27019"), Some("UHE-TZA"))`
 /// - `"warfrost.com"` -> `(Some("warfrost.com:27019"), None)`
 /// - `"UHE-TZA"` -> `(None, Some("UHE-TZA"))`
-/// - `"us-east.relay.menyoo.net:27019\nCode: uhetza"` -> `(Some("us-east.relay.menyoo.net:27019"), Some("UHE-TZA"))`
+/// - `"us-east.relay.karma.invalid:27019\nCode: uhetza"` -> `(Some("us-east.relay.karma.invalid:27019"), Some("UHE-TZA"))`
 pub fn parse_coop_clipboard(raw: &str) -> (Option<String>, Option<String>) {
     fn looks_like_endpoint(tok: &str) -> Option<String> {
         let s = strip_addr_scheme_and_quotes(tok);
@@ -10941,7 +10941,7 @@ pub fn parse_coop_clipboard(raw: &str) -> (Option<String>, Option<String>) {
         {
             return Some(sa.to_string());
         }
-        // Hostname with explicit numeric port (`us-east.relay.menyoo.net:27019`, `host.domain:53533`, `localhost:27019`)
+        // Hostname with explicit numeric port (`us-east.relay.karma.invalid:27019`, `host.domain:53533`, `localhost:27019`)
         if let Some((host, pstr)) = s.rsplit_once(':')
             && !host.is_empty()
             && !host.contains(':')
@@ -23212,8 +23212,8 @@ mod tests {
             (None, Some("UHE-TZA".into()))
         );
         assert_eq!(
-            parse_coop_clipboard("us-east.relay.menyoo.net:27019\nCode: k7m9p2"),
-            (Some("us-east.relay.menyoo.net:27019".into()), Some("K7M-9P2".into()))
+            parse_coop_clipboard("us-east.relay.karma.invalid:27019\nCode: k7m9p2"),
+            (Some("us-east.relay.karma.invalid:27019".into()), Some("K7M-9P2".into()))
         );
         assert_eq!(
             parse_coop_clipboard("udp://198.51.100.42:27019 / UHE-TZA"),
@@ -26817,7 +26817,7 @@ mod tests {
         set_relay_addr("warfrost.com");
         assert_eq!(configured_relay_addr(), "warfrost.com:27019");
         push_recent_custom_relay("127.0.0.1:27019");
-        push_recent_custom_relay("us-east.relay.menyoo.net:27019");
+        push_recent_custom_relay("us-east.relay.karma.invalid:27019");
         push_recent_custom_relay("eu.community.gg:27020");
         push_recent_custom_relay("sa.community.org");
         push_recent_custom_relay("ap.community.net:27019");
@@ -26827,7 +26827,7 @@ mod tests {
         assert_eq!(recents.len(), MAX_RECENT_CUSTOM_RELAYS);
         assert_eq!(recents[0], "extra.community.dev:27019");
         assert!(!recents.iter().any(|r| r.contains("127.0.0.1")));
-        assert!(!recents.iter().any(|r| r.contains("relay.menyoo.net")));
+        assert!(!recents.iter().any(|r| r.contains("relay.karma.invalid")));
 
         // 1-click selection promotes chosen relay to front & switches to `RelayRegion::Custom`.
         let picked = select_recent_custom_relay(2).expect("select index 2");
@@ -27191,13 +27191,13 @@ mod tests {
         push_recent_custom_relay(OFFICIAL_SA_PUBLIC_RELAY_ADDR);
         push_recent_custom_relay("152.67.61.235");
         push_recent_custom_relay("127.0.0.1:27019");
-        push_recent_custom_relay("ap-east.relay.menyoo.net:27019");
+        push_recent_custom_relay("ap-east.relay.karma.invalid:27019");
         assert!(recent_custom_relays().is_empty());
         push_recent_custom_relay("play.warfrost.com");
         assert_eq!(recent_custom_relays(), vec!["play.warfrost.com:27019".to_owned()]);
 
         // 3. `probe_regions_blocking()` probes UsEast, EuCentral & Sa in parallel while skipping unhosted
-        //    `AP-East` `*.relay.menyoo.net` placeholder with 0 DNS stall!
+        //    `AP-East` `*.relay.karma.invalid` placeholder with 0 DNS stall!
         use karma_relay::RelayConfig;
         let mock_us = RelayServerHandle::spawn(RelayConfig {
             bind_addr: "127.0.0.1:0".into(),
@@ -27223,7 +27223,7 @@ mod tests {
         set_region_endpoint_override(RelayRegion::UsEast, &mock_us.local_addr().to_string());
         set_region_endpoint_override(RelayRegion::EuCentral, &mock_eu.local_addr().to_string());
         set_region_endpoint_override(RelayRegion::Sa, &mock_sa.local_addr().to_string());
-        // Leave AP-East at its unhosted `*.relay.menyoo.net` default — MUST complete fast without DNS stalls!
+        // Leave AP-East at its unhosted `*.relay.karma.invalid` default — MUST complete fast without DNS stalls!
         set_relay_region(RelayRegion::Auto);
         let t0 = Instant::now();
         let probes = probe_regions_blocking();

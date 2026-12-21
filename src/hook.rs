@@ -86,7 +86,7 @@ pub const LOOP_VEH_INVISIBLE: u64 = 1 << 43;
 pub const LOOP_PED_SQUAD_AI: u64 = 1 << 44;
 pub const LOOP_PED_RIOT: u64 = 1 << 45;
 pub const LOOP_BLACK_HOLE: u64 = 1 << 46;
-// Schema v10.0 Full MenyooSP + GTA Complete Parity loops
+// Schema v10.0 Full KARMA + GTA Complete Parity loops
 pub const LOOP_VEH_DRIVE_ON_WATER: u64 = 1 << 47;
 pub const LOOP_VEH_SUPER_DOWNFORCE: u64 = 1 << 48;
 pub const LOOP_VEH_RAMP_PLOW: u64 = 1 << 49;
@@ -96,7 +96,7 @@ pub const LOOP_SUPER_SWIM: u64 = 1 << 52;
 pub const LOOP_ANTI_GRAV_TRAFFIC: u64 = 1 << 53;
 pub const LOOP_RAINBOW_TRAFFIC: u64 = 1 << 54;
 
-// Schema v11.0 Extended Loop Mask (`LOOP_MASK_EX`) — unlimited room for all remaining MenyooSP & GTA loops!
+// Schema v11.0 Extended Loop Mask (`LOOP_MASK_EX`) — unlimited room for all remaining KARMA & GTA loops!
 pub const LOOP_EX_BREATHE_FIRE: u64 = 1 << 0;
 pub const LOOP_EX_GHOST_RIDER: u64 = 1 << 1;
 pub const LOOP_EX_FORCEFIELD: u64 = 1 << 2;
@@ -434,7 +434,7 @@ pub enum MainThreadCmd {
         dy: f32,
         dz: f32,
     },
-    // Schema v10.0 Complete MenyooSP + GTA Parity commands
+    // Schema v10.0 Complete KARMA + GTA Parity commands
     AutoPilotDriveToWaypoint,
     AutoPilotDriveWander,
     AutoPilotStop,
@@ -45166,7 +45166,7 @@ fn apply_make_nearby_peds_surrender(base: u64, rvas: &RvaTable, radius: f32) {
 }
 
 // ---------------------------------------------------------------------------
-// Schema v10.0 Complete MenyooSP + GTA Feature Parity Helpers
+// Schema v10.0 Complete KARMA + GTA Feature Parity Helpers
 // ---------------------------------------------------------------------------
 
 fn autopilot_driving_flags() -> i32 {
