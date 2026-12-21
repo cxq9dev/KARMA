@@ -3270,7 +3270,7 @@ pub const VISION_PRESETS: &[(&str, &str)] = &[
     ("Drunk Warp", "LIVE HLSL sinusoidal wave distortion + RGB chromatic aberration"),
 ];
 
-pub const CROSSHAIR_STYLES: &[&str] = &["Off", "Classic Dot", "Tactical Cross", "Neon Ring"];
+pub const CROSSHAIR_STYLES: &[&str] = &["Off", "Classic Dot", "Tactical Cross", "Neon Ring", "Plain Dot"];
 pub const FPS_CAPS: &[(u32, &str)] = &[
     (0, "Uncapped"),
     (30, "30 FPS (Console)"),

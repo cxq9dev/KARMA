@@ -2469,7 +2469,7 @@ impl KARMAConfig {
                 ("hud", "cinematic_bars") => cfg.cinematic_bars = false,
                 ("hud", "crosshair_style") => {
                     if let Ok(idx) = v.parse::<usize>() {
-                        cfg.crosshair_style = idx.min(3);
+                        cfg.crosshair_style = idx.min(4);
                     }
                 }
                 ("hud", "show_notifications") => cfg.show_notifications = b(),
@@ -6003,7 +6003,7 @@ mod tests {
             assert!(c.menu_pos_x.is_finite() && (-0.055..=0.72).contains(&c.menu_pos_x), "{ctx}: menu_pos_x={}", c.menu_pos_x);
             assert!(c.menu_pos_y.is_finite() && (-0.065..=0.55).contains(&c.menu_pos_y), "{ctx}: menu_pos_y={}", c.menu_pos_y);
             assert!(c.sound_volume <= 100, "{ctx}: sound_volume={}", c.sound_volume);
-            assert!(c.crosshair_style <= 3, "{ctx}: crosshair_style={}", c.crosshair_style);
+            assert!(c.crosshair_style <= 4, "{ctx}: crosshair_style={}", c.crosshair_style);
             assert!(c.radar_zoom_scale.is_finite() && (0.25..=4.0).contains(&c.radar_zoom_scale), "{ctx}: radar_zoom_scale={}", c.radar_zoom_scale);
             assert!(c.ped_density.is_finite() && (0.0..=3.0).contains(&c.ped_density), "{ctx}: ped_density={}", c.ped_density);
             assert!(c.veh_density.is_finite() && (0.0..=3.0).contains(&c.veh_density), "{ctx}: veh_density={}", c.veh_density);

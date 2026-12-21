@@ -11173,6 +11173,10 @@ impl KARMARenderer {
                 }
                 self.canvas.fill_circle(cx, cy, 2.2, Rgba::new(0, 245, 255, 255));
             }
+            4 => {
+                // Plain dot: bare white point, no halo and no ring around it
+                self.canvas.fill_circle(cx, cy, 2.5, Rgba::new(255, 255, 255, 255));
+            }
         }
     }
 
