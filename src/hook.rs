@@ -54992,6 +54992,11 @@ fn tp_log(msg: &str) {
     }
 }
 
+/// Entity already placed by a full warp in the current frozen settle phase: the engine keeps it
+/// there while physics is frozen, so re-issuing `CPed::TeleportInner(..., bWarp=1, bResetCamPortal=1)`
+/// every tick only hammers the portal tracker and asserted at `target+0x2279DAA` on far warps.
+static SETTLE_FROZEN_WRITTEN_ENT: AtomicU64 = AtomicU64::new(0);
+
 fn write_settle_entity_pos(
     base: u64,
     rvas: &RvaTable,
@@ -55002,6 +55007,14 @@ fn write_settle_entity_pos(
 ) {
     if ent <= 0x10000 {
         return;
+    }
+    if keep_frozen {
+        if SETTLE_FROZEN_WRITTEN_ENT.load(Ordering::Acquire) == ent {
+            return;
+        }
+        SETTLE_FROZEN_WRITTEN_ENT.store(ent, Ordering::Release);
+    } else {
+        SETTLE_FROZEN_WRITTEN_ENT.store(0, Ordering::Release);
     }
     // Never poke a freed entity: after a far warp the old ped/vehicle can despawn while the
     // settle loop still holds its pointer, and the engine asserts on the stale object.
@@ -55071,6 +55084,7 @@ fn engage_wp_settle_freeze(
 }
 
 fn release_wp_settle_freeze(base: u64, rvas: &RvaTable) {
+    SETTLE_FROZEN_WRITTEN_ENT.store(0, Ordering::Release);
     let ent = WP_SETTLE_FROZEN_ENT.swap(0, Ordering::AcqRel);
     if ent > 0x10000
         && rvas.fn_phys_unfreeze != 0
