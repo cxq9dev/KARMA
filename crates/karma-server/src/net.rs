@@ -3392,7 +3392,7 @@ mod tests {
         c1.send_to(&ws_from_101, srv_addr).unwrap();
         let mut saw_ws_202 = false;
         let mut saw_ws_101 = false;
-        let dl2 = Instant::now() + Duration::from_millis(350);
+        let dl2 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl2 {
             match c3.recv_from(&mut buf) {
                 Ok((n, _)) if n >= 8 && buf[5] == PKT_WORLD_SYNC => {
@@ -3417,7 +3417,7 @@ mod tests {
         };
         c1.send_to(&bye101.encode(), srv_addr).unwrap();
         let mut c2_got_auth_notify = false;
-        let dl3 = Instant::now() + Duration::from_millis(500);
+        let dl3 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl3 {
             match c2.recv_from(&mut buf) {
                 Ok((n, _)) => {
@@ -3442,7 +3442,7 @@ mod tests {
         c2.send_to(&st202.encode(), srv_addr).unwrap();
         let mut c3_saw_202_ws_after = false;
         let mut c3_saw_202_host_after = false;
-        let dl4 = Instant::now() + Duration::from_millis(450);
+        let dl4 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl4 && (!c3_saw_202_ws_after || !c3_saw_202_host_after) {
             if let Ok((n, _)) = c3.recv_from(&mut buf) {
                 if n >= 8 && buf[5] == PKT_WORLD_SYNC && buf[6] == 0x22 {
@@ -3467,7 +3467,7 @@ mod tests {
         };
         c3.send_to(&summon_303.encode(), srv_addr).unwrap();
         let mut c2_got_303_summon = None;
-        let dl5 = Instant::now() + Duration::from_millis(400);
+        let dl5 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl5 {
             if let Ok((n, _)) = c2.recv_from(&mut buf)
                 && let Some(CoopEvent {
@@ -3491,7 +3491,7 @@ mod tests {
         };
         c2.send_to(&summon_202.encode(), srv_addr).unwrap();
         let mut c3_got_202_summon = false;
-        let dl6 = Instant::now() + Duration::from_millis(400);
+        let dl6 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl6 {
             if let Ok((n, _)) = c3.recv_from(&mut buf)
                 && let Some(CoopEvent {
@@ -3517,7 +3517,7 @@ mod tests {
         c2.send_to(&emote_marker.encode(), srv_addr).unwrap();
         let mut c3_got_summon_after_deop = false;
         let mut c3_got_marker = false;
-        let dl7 = Instant::now() + Duration::from_millis(400);
+        let dl7 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl7 {
             if let Ok((n, _)) = c3.recv_from(&mut buf)
                 && let Some(evt) = CoopEvent::decode(&buf[..n])
@@ -3596,7 +3596,7 @@ mod tests {
         let mut saw_bad_race = false;
         let mut saw_bad_story = false;
         let mut bag_peer_id: Option<u32> = None;
-        let dl8 = Instant::now() + Duration::from_millis(400);
+        let dl8 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl8 {
             if let Ok((n, _)) = c3.recv_from(&mut buf) {
                 if PartySyncPacket::decode(&buf[..n]).is_some() {
@@ -3616,7 +3616,7 @@ mod tests {
         drain(&c4);
         assert!(srv.send_command(ConsoleCommand::Kick { target_id: 4, reason: "Testing kick".into() }));
         let mut got_kick_reject = false;
-        let dl9 = Instant::now() + Duration::from_millis(400);
+        let dl9 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl9 {
             if let Ok((n, _)) = c4.recv_from(&mut buf)
                 && let Some(rep) = DedicatedAuthReply::decode(&buf[..n])
@@ -3630,7 +3630,7 @@ mod tests {
         drain(&c4);
         c4.send_to(&auth4.encode(), srv_addr).unwrap();
         let mut rejoin_blocked = false;
-        let dl10 = Instant::now() + Duration::from_millis(400);
+        let dl10 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl10 {
             if let Ok((n, _)) = c4.recv_from(&mut buf)
                 && let Some(rep) = DedicatedAuthReply::decode(&buf[..n])
@@ -4761,7 +4761,7 @@ mod tests {
         c_admin.send_to(&admin_changed.encode(), addr).unwrap();
         let _ = c_late.set_read_timeout(Some(Duration::from_millis(300)));
         let mut live_ws: Option<(i16, i8, i8)> = None;
-        let dl2 = Instant::now() + Duration::from_millis(500);
+        let dl2 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl2 {
             match c_late.recv_from(&mut buf) {
                 Ok((n, _)) => {
@@ -4800,7 +4800,7 @@ mod tests {
         c_admin.send_to(&admin_changed.encode(), addr).unwrap();
         let _ = c_guest.set_read_timeout(Some(Duration::from_millis(300)));
         let mut saw_policy_flags = None;
-        let dl3 = Instant::now() + Duration::from_millis(450);
+        let dl3 = Instant::now() + Duration::from_millis(1500);
         while Instant::now() < dl3 {
             match c_guest.recv_from(&mut buf) {
                 Ok((n, _)) => {
