@@ -66563,6 +66563,19 @@ const C100_COUNTERS: &[(u32, u32, i32)] = &[
 
 /// Pure planner: every live stat id matching a checklist counter, with the value to write.
 /// `prefix_hash` (the stat's scope) is deliberately ignored so every scope of a counter is hit.
+static C100_LAST_PLANNED: AtomicU32 = AtomicU32::new(0);
+static C100_LAST_WRITTEN: AtomicU32 = AtomicU32::new(0);
+
+/// Result of the last `Complete Game 100%` run this session: `(written, planned)`, or `None`
+/// when it never ran. Lets the menu show whether the counters were actually accepted.
+pub(crate) fn complete_game_100_last_result() -> Option<(u32, u32)> {
+    let planned = C100_LAST_PLANNED.load(Ordering::Relaxed);
+    if planned == 0 {
+        return None;
+    }
+    Some((C100_LAST_WRITTEN.load(Ordering::Relaxed), planned))
+}
+
 fn plan_complete_game_100(stats: &[trainer::CStatId]) -> Vec<(trainer::CStatId, i32)> {
     let mut plan = Vec::new();
     for &(base, perm, target) in C100_COUNTERS {
@@ -66583,9 +66596,16 @@ fn apply_complete_game_100(base: u64, rvas: &RvaTable) {
     // Fresh ids straight from the live `CStatMap` (exact base/qualifier/scope hashes).
     scan_live_stats_table(base, rvas);
     let stats: Vec<trainer::CStatId> = cached_live_stats().into_iter().map(|e| e.id).collect();
-    for (id, val) in plan_complete_game_100(&stats) {
-        apply_stat_set_int(base, rvas, id, val);
+    let plan = plan_complete_game_100(&stats);
+    let planned = plan.len() as u32;
+    let mut written = 0u32;
+    for (id, val) in plan {
+        if apply_stat_set_int(base, rvas, id, val) {
+            written = written.saturating_add(1);
+        }
     }
+    C100_LAST_PLANNED.store(planned, Ordering::Relaxed);
+    C100_LAST_WRITTEN.store(written, Ordering::Relaxed);
     // Cached "100% COMPLETION" figure and every per-line percentage (`totalprogressmade`,
     // all qualifiers): float 100.0 so the progress screen shows each line complete. The game
     // rebuilds these from the counters above on its next save anyway.
