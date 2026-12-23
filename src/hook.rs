@@ -66584,10 +66584,11 @@ fn apply_complete_game_100(base: u64, rvas: &RvaTable) {
     for (id, val) in plan_complete_game_100(&stats) {
         apply_stat_set_int(base, rvas, id, val);
     }
-    // Cached "100% COMPLETION" figure (`totalprogressmade`, no qualifier): float 100.0. The game
-    // rebuilds it from the counters above on its next save anyway.
+    // Cached "100% COMPLETION" figure and every per-line percentage (`totalprogressmade`,
+    // all qualifiers): float 100.0 so the progress screen shows each line complete. The game
+    // rebuilds these from the counters above on its next save anyway.
     for id in &stats {
-        if id.base_hash == C100_TOTALPROGRESSMADE && id.perm_hash == 0 {
+        if id.base_hash == C100_TOTALPROGRESSMADE {
             apply_stat_set_float(base, rvas, *id, 100.0);
         }
     }
