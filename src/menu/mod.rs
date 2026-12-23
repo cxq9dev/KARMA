@@ -2417,6 +2417,7 @@ pub enum Action {
     GiveInventoryBuffsPack,
     GiveInventoryToolsKit,
     GiveInventoryCurrentCategory,
+    GiveInventoryAllCategories,
     CycleWardrobeGenderFilter,
     CycleOutfitGenderFilter,
     ToggleWardrobeGroomingOnly,
@@ -11797,6 +11798,7 @@ impl KARMAState {
                 Some(Action::TeleportNearestVehicle)
             }
             "give_all_weapons" => Some(Action::GiveAllWeapons),
+            "give_all_categories" => Some(Action::GiveInventoryAllCategories),
             "refill_ammo" | "refill_all_ammo" => Some(Action::RefillAllAmmo),
             "inf_ammo" | "infinite_ammo" => Some(Action::ToggleInfAmmo),
             "no_reload" => Some(Action::ToggleNoReload),
@@ -15631,6 +15633,39 @@ impl KARMAState {
                         "Inventory",
                         "Batch Granted",
                         &format!("Granted {cnt} items (x{qty} each) directly to inventory!"),
+                        Duration::from_secs(3),
+                        true,
+                    );
+                }
+            }
+            Action::GiveInventoryAllCategories => {
+                let qty = INVENTORY_QTY_PRESETS[self.inventory_qty_idx % INVENTORY_QTY_PRESETS.len()];
+                let mut total = 0usize;
+                for cat in &self.inventory_categories {
+                    if cat == "All" {
+                        continue;
+                    }
+                    let batch: Vec<(u32, u32)> = self
+                        .inventory_catalog
+                        .iter()
+                        .filter(|it| it.category == *cat)
+                        .take(48)
+                        .map(|it| (it.item_hash, qty))
+                        .collect();
+                    for (item_hash32, quantity) in batch {
+                        if hook::enqueue(MainThreadCmd::GiveInventoryItem {
+                            item_hash32,
+                            quantity,
+                        }) {
+                            total = total.saturating_add(1);
+                        }
+                    }
+                }
+                if total > 0 {
+                    self.push_toast(
+                        "Inventory",
+                        "All Categories",
+                        &format!("Granted {total} items (x{qty} each) across every category!"),
                         Duration::from_secs(3),
                         true,
                     );

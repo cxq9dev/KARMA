@@ -327,6 +327,12 @@ impl KARMAState {
                     "Grants up to 48 items matching the active category & search filter at the chosen quantity!",
                     true,
                 ));
+                items.push(MenuItem::option(
+                    &format!("Give All Categories (x{qty})"),
+                    Action::GiveInventoryAllCategories,
+                    "Grants up to 48 items from every inventory category at once!",
+                    true,
+                ));
                 items.push(MenuItem::slider(
                     "Item Category",
                     cat_lbl.into(),
