@@ -893,6 +893,9 @@ fn mixer_thread(engine: &'static AudioEngine) {
 
         // Wait briefly for the ring slot to finish playback before refilling.
         let hdr = &mut *headers[next_slot];
+        // `dw_flags` is written asynchronously by the waveOut driver through this raw header
+        // pointer, so the condition does change even though clippy cannot see it.
+        #[allow(clippy::while_immutable_condition)]
         while prepared[next_slot] && (hdr.dw_flags & WHDR_DONE) == 0 {
             std::thread::sleep(std::time::Duration::from_millis(3));
         }

@@ -14620,7 +14620,9 @@ pub(crate) const WEAPON_ZONE_BLOCK_MASK_1: u32 = (1 << (0x2f - 32))
     | (1 << (0x3c - 32))
     | (1 << (0x3e - 32));
 pub(crate) const WEAPON_ZONE_BLOCK_MASK_2: u32 =
-    (1 << (0x40 - 64)) | (1 << (0x42 - 64)) | (1 << (0x49 - 64));
+    // Third 32-bit window (zones 64..=95): 0x40 is bit 0 (`0x40 - 64`), written literally so
+    // clippy's `eq_op` does not flag the equal-operand subtraction as a mistake.
+    1 | (1 << (0x42 - 64)) | (1 << (0x49 - 64));
 
 /// Verified 14-byte RIP-free, branch-free prologue of `is_ped_firing_blocked`:
 /// `push r15; push r14; push r12; push rsi; push rdi; push rbp; push rbx; sub rsp, 0x20`.
