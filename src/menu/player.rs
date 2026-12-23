@@ -260,6 +260,7 @@ impl KARMAState {
                 items.push(MenuItem::option("Force Ragdoll", Action::ForcePlayerRagdoll, "Unfreezes & triggers a brief ragdoll tumble on your character!", true));
                 items.push(MenuItem::option("Fix World Prompts", Action::FixWorldPrompts, "Fixes broken NPC/Safe/Cashier prompts & resets stuck freeze flags!", true));
                 items.push(MenuItem::option("Max All Stats", Action::MaxAllPlayerStats, "Maxes Health, Armor, Survival Cores, Stamina, Special Bar & Combat Flags!", true));
+                items.push(MenuItem::option("Complete Game 100%", Action::CompleteGame100, "Fills every known 100% checklist counter (stunts, challenges, races, collectibles, compendium...) and the completion figure - save & reload after!", true));
             }
 
             SubmenuId::InventoryItems => {

@@ -471,6 +471,7 @@ pub enum MainThreadCmd {
     IgniteSelfOrNearby { nearby: bool },
     SkyLaunchParachute,
     MaxAllPlayerStats,
+    CompleteGame100,
     SetPedWardrobeSlot { slot: u8, delta: i32 },
     PlayerEmoteAction(u8),
     RestrainNearestPed,
@@ -20934,6 +20935,9 @@ fn run_cmd_on_main_thread(base: u64, rvas: &RvaTable, cmd: MainThreadCmd) {
         }
         MainThreadCmd::MaxAllPlayerStats => {
             apply_max_all_player_stats(base, rvas);
+        }
+        MainThreadCmd::CompleteGame100 => {
+            apply_complete_game_100(base, rvas);
         }
         MainThreadCmd::SetPedWardrobeSlot { slot, delta } => {
             apply_ped_wardrobe_slot(base, rvas, slot, delta);
@@ -66512,6 +66516,84 @@ fn apply_stat_set_float(base: u64, rvas: &RvaTable, id: trainer::CStatId, val: f
         update_cached_stat_entry(base, rvas, id);
     }
     ok
+}
+
+// =================================================================================================
+// 100% Completion: fill every known checklist counter
+// =================================================================================================
+// The 100% checklist ("PROGRESS / STATS / GENERAL / 100% Completion") is driven by counters the
+// game keeps in `CStatMap`. The counter names and totals below are plain facts reconstructed
+// from the checklist module of an open-source GTA VI save editor (Save Garage by NotHGM,
+// GPL-3.0): each row is (base stat, qualifier stat or 0, target value). Writing every counter to
+// its target makes the game recompute the 100% figure on its next save. Rows whose counter or
+// total is still unknown (card sets, magazines, flamingos/playlists...) are intentionally absent.
+const C100_TOTALPROGRESSMADE: u32 = 0xd352_6971;
+const C100_COUNTERS: &[(u32, u32, i32)] = &[
+    (0x2494_118a, 0, 100),               // OPTIONAL TASKS COMPLETED
+    (0x66c8_3505, 0x3361_65a1, 39),      // GANG OPERATIONS CLEARED
+    (0x8520_9c63, 0xff8e_60ab, 22),      // BANK JOBS FULLY COMPLETED
+    (0x8520_9c63, 0x394a_10cc, 7),       // PAYDAY LOAN JOBS FULLY COMPLETED
+    (0x8520_9c63, 0x03db_1ca3, 34),      // SMASH 'N' GRABS FULLY COMPLETED
+    (0x8520_9c63, 0x9fd5_c77f, 50),      // STICK UPS FULLY COMPLETED
+    (0xd518_8146, 0x986f_9d9b, 100_000), // NARCOTICS FENCED
+    (0xd518_8146, 0x830d_57d1, 100_000), // JEWELRY FENCED
+    (0xd518_8146, 0xf210_0f6e, 250_000), // MARKED BILLS FENCED
+    (0xd518_8146, 0x45d2_d4c4, 200_000), // VEHICLES FENCED
+    (0x0690_7d0c, 0, 8),                 // VAULTS HIT
+    (0x845a_cae3, 0xdc34_099e, 5),       // KENTON SETS COMPLETED
+    (0x3854_e2d1, 0, 100),               // WAiNK LOCATIONS SCANNED
+    (0x3c1f_f692, 0, 33),                // UNDERWATER DISCOVERIES FOUND
+    (0xa224_761e, 0, 30),                // MAGAZINES, BOOKS & COMICS FOUND
+    (0xe07d_ddc2, 0, 15),                // MEDITATION SPOTS COMPLETED
+    (0x8b41_af94, 0, 70),                // DISCOVERED STYLES
+    (0xd70b_b3fc, 0, 30),                // UNIQUE RACES WON
+    (0x523f_038c, 0x785b_43aa, 10),      // RACE CHALLENGE GOLD MEDALS
+    (0x3568_f5fe, 0, 42),                // SHOOTING RANGE GOLD MEDALS
+    (0xe922_06e3, 0, 4),                 // VIDEO GAMES PLAYED
+    (0xe635_46fd, 0xda95_6bab, 5),       // POOL OPPONENTS DEFEATED
+    (0xef2d_00a2, 0, 2),                 // MINI GOLF LOCATIONS PLAYED
+    (0x41f1_4d28, 0x5768_2bab, 90),      // BASKETBALL HOOPS
+    (0xed95_c41d, 0, 42),                // DRONE TIME TRIALS COMPLETED
+    (0x44c9_b543, 0x0a1a_8fe7, 300),     // STUNTS COMPLETED
+    (0xa1a4_b648, 0, 70),                // CHALLENGES COMPLETED
+    (0xa49f_352b, 0, 15),                // BRET'S TARGET DECKS
+    (0x7afe_7032, 0x2b12_592f, 200),     // BASE MODEL VEHICLES
+    (0x7afe_7032, 0x8dc8_c123, 50),      // STANDARD ISSUE WEAPONS
+    (0x7afe_7032, 0x75fa_4d0c, 100),     // ANIMALS
+];
+
+/// Pure planner: every live stat id matching a checklist counter, with the value to write.
+/// `prefix_hash` (the stat's scope) is deliberately ignored so every scope of a counter is hit.
+fn plan_complete_game_100(stats: &[trainer::CStatId]) -> Vec<(trainer::CStatId, i32)> {
+    let mut plan = Vec::new();
+    for &(base, perm, target) in C100_COUNTERS {
+        for id in stats {
+            if id.base_hash == base && (perm == 0 || id.perm_hash == perm) {
+                plan.push((*id, target));
+            }
+        }
+    }
+    plan
+}
+
+/// Fills every known 100% checklist counter and the cached overall figure, in memory.
+fn apply_complete_game_100(base: u64, rvas: &RvaTable) {
+    if rvas.fn_stat_id_set_int == 0 && rvas.fn_stat_sync_set_int == 0 {
+        return;
+    }
+    // Fresh ids straight from the live `CStatMap` (exact base/qualifier/scope hashes).
+    scan_live_stats_table(base, rvas);
+    let stats: Vec<trainer::CStatId> = cached_live_stats().into_iter().map(|e| e.id).collect();
+    for (id, val) in plan_complete_game_100(&stats) {
+        apply_stat_set_int(base, rvas, id, val);
+    }
+    // Cached "100% COMPLETION" figure (`totalprogressmade`, no qualifier): float 100.0. The game
+    // rebuilds it from the counters above on its next save anyway.
+    for id in &stats {
+        if id.base_hash == C100_TOTALPROGRESSMADE && id.perm_hash == 0 {
+            apply_stat_set_float(base, rvas, *id, 100.0);
+        }
+    }
 }
 
 fn apply_stat_set_bool(base: u64, rvas: &RvaTable, id: trainer::CStatId, val: bool) -> bool {
@@ -117153,6 +117235,37 @@ mod tests {
         // Reset shared hint globals so subsequent tests start clean.
         set_mission_id_hints(std::collections::HashMap::new());
         set_mission_chapter_hints(std::collections::HashMap::new());
+    }
+
+    #[test]
+    fn complete_game_100_planner_matches_by_base_and_qualifier() {
+        let stats = [
+            // OPTIONAL TASKS COMPLETED in two scopes -> both must be planned.
+            trainer::CStatId { base_hash: 0x2494_118a, perm_hash: 0, prefix_hash: 1 },
+            trainer::CStatId { base_hash: 0x2494_118a, perm_hash: 0, prefix_hash: 2 },
+            // NARCOTICS FENCED (`lifetimemoneyearned`: `solddrugs`).
+            trainer::CStatId { base_hash: 0xd518_8146, perm_hash: 0x986f_9d9b, prefix_hash: 1 },
+            // VEHICLES FENCED (`lifetimemoneyearned`: `soldvehicles`).
+            trainer::CStatId { base_hash: 0xd518_8146, perm_hash: 0x45d2_d4c4, prefix_hash: 1 },
+            // Unknown qualifier -> must NOT match.
+            trainer::CStatId { base_hash: 0xd518_8146, perm_hash: 0xdead_beef, prefix_hash: 1 },
+            // BANK JOBS (`0x85209c63`: `bankrobbery`).
+            trainer::CStatId { base_hash: 0x8520_9c63, perm_hash: 0xff8e_60ab, prefix_hash: 1 },
+            // Unrelated stat -> must NOT match.
+            trainer::CStatId { base_hash: 0x1234_5678, perm_hash: 0, prefix_hash: 1 },
+        ];
+        let plan = plan_complete_game_100(&stats);
+        assert_eq!(plan.len(), 5);
+        assert!(plan.contains(&(stats[0], 100)));
+        assert!(plan.contains(&(stats[1], 100)));
+        assert!(plan.contains(&(stats[2], 100_000)));
+        assert!(plan.contains(&(stats[3], 200_000)));
+        assert!(plan.contains(&(stats[5], 22)));
+        assert!(
+            !plan
+                .iter()
+                .any(|(id, _)| id.perm_hash == 0xdead_beef || id.base_hash == 0x1234_5678)
+        );
     }
 
     #[test]

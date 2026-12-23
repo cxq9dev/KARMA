@@ -2139,6 +2139,7 @@ pub enum Action {
     ToggleEagleEye,
     ToggleHandFlamePtfx,
     MaxAllPlayerStats,
+    CompleteGame100,
     AdjustWardrobeSlot(u8),
     PlayerEmoteAction(u8),
     RestrainNearestPed,
@@ -11773,6 +11774,7 @@ impl KARMAState {
                 Some(Action::ForcePlayerRagdoll)
             }
             "max_all_stats" | "max_all_player_stats" => Some(Action::MaxAllPlayerStats),
+            "complete_game_100" | "finish_game_100" | "100_percent" => Some(Action::CompleteGame100),
             "skyfall" | "force_player_skyfall" => Some(Action::ForcePlayerSkyfall),
             "telekinesis" => Some(Action::ToggleTelekinesis),
             "super_punch" => Some(Action::ToggleSuperPunch),
@@ -16716,6 +16718,11 @@ impl KARMAState {
             Action::MaxAllPlayerStats => {
                 if hook::enqueue(MainThreadCmd::MaxAllPlayerStats) {
                     self.push_toast("Player Options", "MAX STATS", "Maxed Health, Armor, Survival Cores, Stamina, Special Bar & Combat Flags!", Duration::from_secs(4), true);
+                }
+            }
+            Action::CompleteGame100 => {
+                if hook::enqueue(MainThreadCmd::CompleteGame100) {
+                    self.push_toast("Player Options", "100% COMPLETION", "Filled every known 100% checklist counter & the cached completion figure - save & reload to make it stick!", Duration::from_secs(5), true);
                 }
             }
             Action::AdjustWardrobeSlot(slot) => {
