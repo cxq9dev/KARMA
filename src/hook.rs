@@ -66526,7 +66526,8 @@ fn apply_stat_set_float(base: u64, rvas: &RvaTable, id: trainer::CStatId, val: f
 // from the checklist module of an open-source GTA VI save editor (Save Garage by NotHGM,
 // GPL-3.0): each row is (base stat, qualifier stat or 0, target value). Writing every counter to
 // its target makes the game recompute the 100% figure on its next save. Rows whose counter or
-// total is still unknown (card sets, magazines, flamingos/playlists...) are intentionally absent.
+// total is still unknown (card sets, WAiNK, underwater, styles, magazines, flamingos/playlists...)
+// are intentionally absent - never guessed.
 const C100_TOTALPROGRESSMADE: u32 = 0xd352_6971;
 const C100_COUNTERS: &[(u32, u32, i32)] = &[
     (0x2494_118a, 0, 100),               // OPTIONAL TASKS COMPLETED
@@ -66541,15 +66542,11 @@ const C100_COUNTERS: &[(u32, u32, i32)] = &[
     (0xd518_8146, 0x45d2_d4c4, 200_000), // VEHICLES FENCED
     (0x0690_7d0c, 0, 8),                 // VAULTS HIT
     (0x845a_cae3, 0xdc34_099e, 5),       // KENTON SETS COMPLETED
-    (0x3854_e2d1, 0, 100),               // WAiNK LOCATIONS SCANNED
-    (0x3c1f_f692, 0, 33),                // UNDERWATER DISCOVERIES FOUND
-    (0xa224_761e, 0, 30),                // MAGAZINES, BOOKS & COMICS FOUND
     (0xe07d_ddc2, 0, 15),                // MEDITATION SPOTS COMPLETED
-    (0x8b41_af94, 0, 70),                // DISCOVERED STYLES
     (0xd70b_b3fc, 0, 30),                // UNIQUE RACES WON
     (0x523f_038c, 0x785b_43aa, 10),      // RACE CHALLENGE GOLD MEDALS
     (0x3568_f5fe, 0, 42),                // SHOOTING RANGE GOLD MEDALS
-    (0xe922_06e3, 0, 4),                 // VIDEO GAMES PLAYED
+    (0x40af_8eca, 0, 4),                 // VIDEO GAMES PLAYED
     (0xe635_46fd, 0xda95_6bab, 5),       // POOL OPPONENTS DEFEATED
     (0xef2d_00a2, 0, 2),                 // MINI GOLF LOCATIONS PLAYED
     (0x41f1_4d28, 0x5768_2bab, 90),      // BASKETBALL HOOPS
