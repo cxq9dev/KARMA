@@ -69416,6 +69416,20 @@ fn lookup_mission_chapter_hint(script_hash32: u32, mission_id_hash32: u32) -> u8
         .unwrap_or(1)
 }
 
+/// True when `script_hash32` belongs to a story mission catalog entry (names.json
+/// `missions[].script_hash`), i.e. a script that only runs correctly inside the mission
+/// framework (mission setup, script-owned objects).
+fn is_story_mission_script_hash(script_hash32: u32) -> bool {
+    if script_hash32 == 0 {
+        return false;
+    }
+    MISSION_ID_HINTS
+        .try_lock()
+        .ok()
+        .and_then(|g| g.as_ref().map(|m| m.contains_key(&script_hash32)))
+        .unwrap_or(false)
+}
+
 /// Pure guardrail filtering daemon, UI, network, and debug helper scripts out of direct Path A launch.
 pub fn is_unsafe_direct_script_name(name: &str) -> bool {
     let low = name.trim().to_ascii_lowercase();
@@ -70780,6 +70794,18 @@ fn try_direct_mission_script_fallback(
     }
     push_h(job.mission_id_hash32);
     if n == 0 {
+        return false;
+    }
+
+    // SAFETY: never start a story mission script as a bare script thread. The script VM would run
+    // it without the mission framework and dereference null mission objects (`0xC0000005` inside
+    // the script VM). Only standalone world scripts may be started directly.
+    if is_story_mission_script_hash(job.script_hash32)
+        || job.candidate_hashes[..cand_n]
+            .iter()
+            .any(|&h| is_story_mission_script_hash(h))
+    {
+        DIAG_W5_REPLAY_ERR_CODE.store(13, Ordering::Relaxed);
         return false;
     }
 
@@ -72332,9 +72358,19 @@ fn apply_dispatch_pause_menu_mission_action(base: u64, rvas: &RvaTable, action: 
     DIAG_W6_PAUSE_CHANNEL_SUBSCRIBED.store(pause_sub, Ordering::Relaxed);
     DIAG_W6_PROGRESS_CHANNEL_SUBSCRIBED.store(prog_sub, Ordering::Relaxed);
 
+    // The pause channel only exists while the pause menu is open. When it is closed, fall back to
+    // the progress channel (map / mission page) which carries the same item-selected event.
+    let channel = if pause_sub {
+        rvas.ui_event_channel_pause
+    } else if prog_sub {
+        rvas.ui_event_channel_progress
+    } else {
+        rvas.ui_event_channel_pause
+    };
+
     if hash_param == 0
         || event_type == 0
-        || rvas.ui_event_channel_pause == 0
+        || channel == 0
         || rvas.g_ui_script_event_mgr == 0
         || rvas.fn_dispatch_ui_script_event == 0
     {
@@ -72362,11 +72398,7 @@ fn apply_dispatch_pause_menu_mission_action(base: u64, rvas: &RvaTable, action: 
         u32,
         *const trainer::UiScriptEventPayload,
     ) -> u8 = unsafe { std::mem::transmute((base + rvas.fn_dispatch_ui_script_event) as usize) };
-    let ret = dispatch_fn(
-        mgr as *const std::ffi::c_void,
-        rvas.ui_event_channel_pause,
-        &payload,
-    );
+    let ret = dispatch_fn(mgr as *const std::ffi::c_void, channel, &payload);
     DIAG_W6_LAST_PAUSE_RET.store(u32::from(ret), Ordering::Relaxed);
     if ret != 0 {
         DIAG_W6_PAUSE_ACTIONS_OK.fetch_add(1, Ordering::Relaxed);
@@ -117193,6 +117225,10 @@ mod tests {
         );
         set_mission_id_hints(id_map);
         let mid_hash = trainer::joaat32_lower("SAMPLE_STAGE_A");
+        // A catalog story-mission script hash is detected as such, an unknown hash is not.
+        assert!(is_story_mission_script_hash(0x1234_5678));
+        assert!(!is_story_mission_script_hash(0xDEAD_BEEF));
+        assert!(!is_story_mission_script_hash(0));
         {
             let g = MISSION_ID_HINTS.lock().unwrap();
             let m = g.as_ref().unwrap();

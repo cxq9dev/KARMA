@@ -529,6 +529,31 @@ impl KARMAState {
                     "Live mission active flag & non-blocking script stream progress (zero freeze)!",
                     true,
                 ));
+                let w6 = hook::wave6_status();
+                items.push(MenuItem::tag(
+                    "Replay Telemetry",
+                    format!(
+                        "stage:{}|err:{}|ret:{}|ok:{}",
+                        st.replay_stage,
+                        st.replay_err_code,
+                        st.ui_replay_ret,
+                        st.missions_launched_ok
+                    ),
+                    "",
+                    true,
+                ));
+                items.push(MenuItem::tag(
+                    "Pause Events",
+                    format!(
+                        "pause:{}|prog:{}|last:{}|ret:{}",
+                        w6.pause_channel_subscribed,
+                        w6.progress_channel_subscribed,
+                        w6.last_pause_mission_action,
+                        w6.last_pause_mission_ret
+                    ),
+                    "",
+                    true,
+                ));
                 items.push(MenuItem::option(
                     &format!("Launch Next Shuffled Mission (Bag: {bag_rem}/{pool_len})"),
                     Action::LaunchNextShuffledMission,
