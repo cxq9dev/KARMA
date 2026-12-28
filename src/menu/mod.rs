@@ -29561,7 +29561,6 @@ mod tests {
             SubmenuId::SettingsHeaderBanner,
             SubmenuId::SettingsMenuPos,
             SubmenuId::SettingsInput,
-            SubmenuId::SettingsFreeCamBinds,
             SubmenuId::SettingsCustomBinds,
             SubmenuId::SettingsSound,
             SubmenuId::SettingsStartupPreset,
