@@ -147,7 +147,9 @@ try {
 
   [System.IO.File]::WriteAllText($cfgPath, $txt, (New-Object System.Text.UTF8Encoding($false)))
   Set-Content -LiteralPath (Join-Path $stuffDir 'install_mode.txt') -Value 'trainer' -Encoding ASCII
-  Write-Host "karmaConfig.ini configure (F7, R1+Bas, F9 libre, pas de blocage clavier global)." -ForegroundColor Green
+  # Activer la lecture WinMM pour que la DualSense soit lue de facon fiable meme hors hooks IAT du jeu
+  [Environment]::SetEnvironmentVariable('KARMA_ENABLE_WINMM_JOY', '1', 'User')
+  Write-Host "karmaConfig.ini configure (F7, R1+Bas, F9 libre) et WinMM active (KARMA_ENABLE_WINMM_JOY=1)." -ForegroundColor Green
 
   # Guide court d'utilisation
   $guide = @'

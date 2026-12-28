@@ -29544,7 +29544,6 @@ mod tests {
             SubmenuId::CameraVisuals,
             SubmenuId::PlayerControls,
             SubmenuId::FpProfiles,
-            SubmenuId::CameraFreeCam,
             SubmenuId::CameraDolly,
             SubmenuId::CameraInput,
             SubmenuId::VisionHax,
