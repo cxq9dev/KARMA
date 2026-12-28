@@ -16,12 +16,7 @@ impl KARMAState {
                         "True First-Person, Vehicle POV, Eye Height, FOV Profiles & Braking Shift!",
                         true,
                     ));
-                    items.push(MenuItem::submenu(
-                        "FreeCam",
-                        SubmenuId::CameraFreeCam,
-                        "Photo Mode, Detached Drone Cam, No-Clip Flight, Roll, FOV & Keybinds!",
-                        true,
-                    ));
+                    // FreeCam submenu intentionally removed from the user-facing Camera menu.
                     items.push(MenuItem::submenu(
                         "Dolly Cam",
                         SubmenuId::CameraDolly,
@@ -69,13 +64,7 @@ impl KARMAState {
                         "1-click Photo Mode: freezes world + player & detaches FreeCam (+/-180 roll)!",
                         true,
                     ));
-                    items.push(MenuItem::toggle(
-                        "Noclip Flight",
-                        self.freecam_enabled,
-                        Action::ToggleFreeCam,
-                        "3D camera-aligned flight (customize controls in FreeCam Keybinds)!",
-                        true,
-                    ));
+                    // Noclip Flight quick toggle removed along with the FreeCam menu option.
                     items.push(MenuItem::toggle(
                         "Disable Vignette",
                         self.disable_vignette,

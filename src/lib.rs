@@ -3350,16 +3350,7 @@ fn winmm_joy_polling_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
         let v = std::env::var("KARMA_ENABLE_WINMM_JOY").ok();
-        match v.as_deref() {
-            Some(raw) if parse_winmm_joy_opt_in(Some(raw)) => true,
-            // WinMM enabled by default so Bluetooth DualSense pads work out of the box even when a
-            // runner's inner modules bypass main-exe RawInput IAT hooks. Opt-out: KARMA_ENABLE_WINMM_JOY=0.
-            Some(raw) => {
-                let t = raw.trim();
-                !(t == "0" || t.eq_ignore_ascii_case("false") || t.eq_ignore_ascii_case("no") || t.eq_ignore_ascii_case("off"))
-            }
-            None => true,
-        }
+        parse_winmm_joy_opt_in(v.as_deref())
     })
 }
 
@@ -4877,16 +4868,23 @@ fn poll_keyboard_now() {
         // Keep polling the physical controller through its own combo / PAD_TIMER pipeline when controller
         // support is enabled, while leaving keyboard handling strictly gated on focus.
         // Opt-out: set environment KARMA_PAD_POLL_OUTSIDE_FOCUS=0.
-        let poll_pad_unfocused = std::env::var("KARMA_PAD_POLL_OUTSIDE_FOCUS")
-            .ok()
-            .map_or(true, |v| {
-                let t = v.trim();
-                !(t == "0" || t.eq_ignore_ascii_case("false") || t.eq_ignore_ascii_case("no") || t.eq_ignore_ascii_case("off"))
-            });
-        if poll_pad_unfocused && config::controller_support_enabled() {
-            poll_xinput_analog(true);
-        } else {
-            poll_xinput_analog(false);
+        // In unit tests, never poll the host hardware pad from the background input thread so simulated
+        // button sequences in `feed_gamepad_buttons_inner` stay 100% deterministic.
+        #[cfg(test)]
+        poll_xinput_analog(false);
+        #[cfg(not(test))]
+        {
+            let poll_pad_unfocused = std::env::var("KARMA_PAD_POLL_OUTSIDE_FOCUS")
+                .ok()
+                .map_or(true, |v| {
+                    let t = v.trim();
+                    !(t == "0" || t.eq_ignore_ascii_case("false") || t.eq_ignore_ascii_case("no") || t.eq_ignore_ascii_case("off"))
+                });
+            if poll_pad_unfocused && config::controller_support_enabled() {
+                poll_xinput_analog(true);
+            } else {
+                poll_xinput_analog(false);
+            }
         }
         return;
     }
