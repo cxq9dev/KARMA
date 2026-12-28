@@ -1,0 +1,76 @@
+name: Build KARMA Tequila DLL
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish/update (default: tequila-latest)"
+        required: false
+        default: "tequila-latest"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-tequila-dxgi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-trainer-dll:
+    name: Build trainer dxgi.dll (KARMADX12.dll)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Validate simple PowerShell installer AST
+        shell: powershell
+        run: |
+          $tok = $null; $err = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'scripts\install-tequila-simple.ps1').Path, [ref]$tok, [ref]$err)
+          if ($err -and $err.Count -gt 0) { $err | ForEach-Object { Write-Error $_.Message }; exit 1 }
+          Write-Host "install-tequila-simple.ps1 AST OK"
+
+      - name: Build trainer proxy dxgi.dll
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo rustc --release -p karma-dx12-proxy --no-default-features --features proxy-dxgi --lib -- -C link-arg=/DEBUG:NONE
+          if ($LASTEXITCODE -ne 0) { throw "cargo rustc trainer failed" }
+
+      - name: Stage KARMADX12.dll + SHA256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path 'dist' -Force | Out-Null
+          Copy-Item -LiteralPath 'target/release/dxgi.dll' -Destination 'dist/KARMADX12.dll' -Force
+          $h = (Get-FileHash -LiteralPath 'dist/KARMADX12.dll' -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText((Resolve-Path 'dist').Path + '\KARMADX12.dll.sha256', "$h  KARMADX12.dll`n", (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "Staged KARMADX12.dll with SHA256 $h"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KARMADX12-dll
+          path: dist/
+          if-no-files-found: error
+
+      - name: Publish or update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAG" ]; then TAG="tequila-latest"; fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "${{ github.repository }}" --title "KARMA Tequila DLL ($TAG)" --notes "Auto-build of the KARMA trainer proxy DLL for Tequila (mods\KARMADX12.dll + karmaStuff)." --prerelease
+          fi

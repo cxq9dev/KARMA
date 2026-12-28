@@ -3350,7 +3350,16 @@ fn winmm_joy_polling_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
     *ENABLED.get_or_init(|| {
         let v = std::env::var("KARMA_ENABLE_WINMM_JOY").ok();
-        parse_winmm_joy_opt_in(v.as_deref())
+        match v.as_deref() {
+            Some(raw) if parse_winmm_joy_opt_in(Some(raw)) => true,
+            // WinMM enabled by default so Bluetooth DualSense pads work out of the box even when a
+            // runner's inner modules bypass main-exe RawInput IAT hooks. Opt-out: KARMA_ENABLE_WINMM_JOY=0.
+            Some(raw) => {
+                let t = raw.trim();
+                !(t == "0" || t.eq_ignore_ascii_case("false") || t.eq_ignore_ascii_case("no") || t.eq_ignore_ascii_case("off"))
+            }
+            None => true,
+        }
     })
 }
 
@@ -4863,7 +4872,22 @@ fn poll_keyboard_now() {
         if BRIDGE.freecam_roll_input.load(Ordering::Relaxed) != 0 {
             BRIDGE.freecam_roll_input.store(0, Ordering::Relaxed);
         }
-        poll_xinput_analog(false);
+        // Runner overlays loaded from mods\ (e.g. Tequila multi-process composition) can have
+        // GetForegroundWindow() owned by a sibling runner PID (so `is_focused` is false here even in-game).
+        // Keep polling the physical controller through its own combo / PAD_TIMER pipeline when controller
+        // support is enabled, while leaving keyboard handling strictly gated on focus.
+        // Opt-out: set environment KARMA_PAD_POLL_OUTSIDE_FOCUS=0.
+        let poll_pad_unfocused = std::env::var("KARMA_PAD_POLL_OUTSIDE_FOCUS")
+            .ok()
+            .map_or(true, |v| {
+                let t = v.trim();
+                !(t == "0" || t.eq_ignore_ascii_case("false") || t.eq_ignore_ascii_case("no") || t.eq_ignore_ascii_case("off"))
+            });
+        if poll_pad_unfocused && config::controller_support_enabled() {
+            poll_xinput_analog(true);
+        } else {
+            poll_xinput_analog(false);
+        }
         return;
     }
     if pid == self_pid && sc_hwnd != 0 {
