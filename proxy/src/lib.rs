@@ -12849,11 +12849,16 @@ fn hook_module_input_iat_once_ex(base: usize, include_ctrl: bool, allow_file_io:
 /// our outside-`DllMain` `K32EnumProcessModules` sweep.
 ///
 /// ONLY known input-backend libraries (`SDL3.dll`, `SDL2.dll`, `hidapi.dll`, `SDL3_hidapi.dll`,
-/// including side-by-side copies loaded from subfolders) are permitted! NEVER patch arbitrary
-/// non-system DLLs (`GameOverlayRenderer64.dll`, `DiscordHook64.dll`, `RTSSHooks64.dll`,
-/// `ReShade64.dll`, `SpecialK64.dll`, `graphics-hook64.dll`, `dinput8.dll`, `GameInput*.dll`,
-/// mods, or runner wrappers), because patching a third-party hook/overlay DLL's own IAT creates
-/// mutual recursion (`KARMA -> Overlay -> KARMA`) -> `0xC00000FD` (`STATUS_STACK_OVERFLOW`)!
+/// including side-by-side copies loaded from subfolders) plus Tequila's own game runtime input module
+/// (`<tequila>\native\tequila_native.dll`) are permitted! NEVER patch arbitrary non-system DLLs
+/// (`GameOverlayRenderer64.dll`, `DiscordHook64.dll`, `RTSSHooks64.dll`, `ReShade64.dll`,
+/// `SpecialK64.dll`, `graphics-hook64.dll`, `dinput8.dll`, `GameInput*.dll`, third-party mods, or
+/// runner wrappers), because patching a third-party hook/overlay DLL's own IAT creates mutual
+/// recursion (`KARMA -> Overlay -> KARMA`) -> `0xC00000FD` (`STATUS_STACK_OVERFLOW`)!
+/// `tequila_native.dll` is Tequila's own game code (loaded by the main `tequila.exe` from its own
+/// `native\` directory and owning the real gamepad/RawInput/HidP/XInput reads), never an overlay.
+static TEQUILA_NATIVE_HOOK_LOGGED: AtomicBool = AtomicBool::new(false);
+
 fn should_scan_enumerated_module_path(path_lower: &str) -> (bool, bool) {
     let base = path_lower
         .rsplit(['\\', '/'])
@@ -12863,6 +12868,14 @@ fn should_scan_enumerated_module_path(path_lower: &str) -> (bool, bool) {
         base,
         "sdl3.dll" | "sdl2.dll" | "hidapi.dll" | "sdl3_hidapi.dll"
     ) {
+        return (true, true);
+    }
+    // Tequila runtime native input module: strictly `<...>\native\tequila_native.dll` (never a lookalike
+    // elsewhere on disk, never in `mods\` or an overlay folder).
+    if base == "tequila_native.dll"
+        && (path_lower.ends_with("\\native\\tequila_native.dll")
+            || path_lower.ends_with("/native/tequila_native.dll"))
+    {
         return (true, true);
     }
     (false, false)
@@ -12916,7 +12929,16 @@ fn scan_enumerated_input_modules_outside_dllmain(include_ctrl: bool) {
         };
         let (should_scan, allow_file_io) = should_scan_enumerated_module_path(path_str);
         if should_scan {
-            hook_module_input_iat_once_ex(base, include_ctrl, allow_file_io);
+            let bits = hook_module_input_iat_once_ex(base, include_ctrl, allow_file_io);
+            if bits != 0
+                && path_str.ends_with("native\\tequila_native.dll")
+                && !TEQUILA_NATIVE_HOOK_LOGGED.swap(true, Ordering::AcqRel)
+            {
+                proxy_log(&format!(
+                    "[KARMA DX12] Tequila game-input isolation IAT hooks installed on native\\tequila_native.dll (include_ctrl={} bits=0x{:X})",
+                    include_ctrl, bits
+                ));
+            }
         }
     }
 }
@@ -13015,6 +13037,27 @@ fn scan_known_input_modules_silent(include_ctrl: bool, outside_dllmain: bool) {
         let h = unsafe { GetModuleHandleA(dll.as_ptr()) as usize };
         if h >= 0x10000 {
             hook_module_input_iat_once_ex(h, include_ctrl, true);
+        }
+    }
+    // Tequila's own `native\tequila_native.dll` owns the gamepad reads (RawInput, HidP, XInput, ReadFile,
+    // and dynamic GetProcAddress). Hook ONLY its IAT when outside loader lock (or CORE-only under lock)
+    // and only enable file-I/O hooks if it actually imports `hid.dll` (its `ReadFile` hook only touches
+    // handles registered via Sony VID/PID allowlist anyway, never game asset files).
+    {
+        let h = unsafe { GetModuleHandleA(b"tequila_native.dll\0".as_ptr()) as usize };
+        if h >= 0x10000 {
+            let allow_fio = include_ctrl && pe_module_uses_direct_hid_io(h);
+            let bits = hook_module_input_iat_once_ex(h, include_ctrl, allow_fio);
+            if bits != 0
+                && outside_dllmain
+                && include_ctrl
+                && !TEQUILA_NATIVE_HOOK_LOGGED.swap(true, Ordering::AcqRel)
+            {
+                proxy_log(&format!(
+                    "[KARMA DX12] Tequila game-input isolation IAT hooks installed on native\\tequila_native.dll (direct scan bits=0x{:X})",
+                    bits
+                ));
+            }
         }
     }
     if outside_dllmain {
@@ -17304,6 +17347,9 @@ mod tests {
         assert_eq!(should_scan_enumerated_module_path(r"d:\app\bin\sdl2.dll"), (true, true));
         assert_eq!(should_scan_enumerated_module_path(r"d:\app\bin\hidapi.dll"), (true, true));
         assert_eq!(should_scan_enumerated_module_path(r"d:\app\bin\sdl3_hidapi.dll"), (true, true));
+        assert_eq!(should_scan_enumerated_module_path(r"d:\tequila-win64\native\tequila_native.dll"), (true, true));
+        assert_eq!(should_scan_enumerated_module_path(r"d:\tequila-win64\tequila_native.dll"), (false, false));
+        assert_eq!(should_scan_enumerated_module_path(r"d:\tequila-win64\mods\tequila_native.dll"), (false, false));
         assert_eq!(should_scan_enumerated_module_path(r"c:\windows\system32\dinput8.dll"), (false, false));
         assert_eq!(should_scan_enumerated_module_path(r"d:\app\bin\gameinputredist.dll"), (false, false));
         assert_eq!(should_scan_enumerated_module_path(r"c:\windows\system32\gameinput.dll"), (false, false));
@@ -17543,6 +17589,7 @@ mod tests {
             r"d:\app\bin\sub\sdl2.dll",
             r"d:\app\bin\hidapi.dll",
             r"d:\app\bin\sdl3_hidapi.dll",
+            r"d:\tequila-win64\native\tequila_native.dll",
         ] {
             assert_eq!(
                 should_scan_enumerated_module_path(allowed),
