@@ -12,7 +12,7 @@
 
 use std::collections::HashSet;
 use std::ffi::c_void;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleA, GetProcAddress, LoadLibraryW};
@@ -40,6 +40,7 @@ const RESCAN_WHEN_EMPTY_MS: u64 = 1_200;
 const RESCAN_WHEN_PARTIAL_MS: u64 = 4_000;
 
 static DIRECT_SONY_HID_STARTED: AtomicBool = AtomicBool::new(false);
+static LAST_ENUM_WARN_MS: AtomicU64 = AtomicU64::new(0);
 
 #[repr(C)]
 #[allow(dead_code)] // Layout ABI Win32 exact requis meme si certains champs ne sont pas lus par Rust
@@ -465,8 +466,10 @@ fn poll_completed_reads(ffi: &Ffi, slot: &mut HidSlot, now_ms: u64) {
     deliver_report(slot, n as usize, now_ms);
 }
 
-fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid) -> Vec<(String, Vec<u16>)> {
+fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid, now_ms: u64) -> Vec<(String, Vec<u16>)> {
     let mut out: Vec<(String, Vec<u16>)> = Vec::new();
+    let mut n_enum_ok = 0u32;
+    let mut n_detail_ok = 0u32;
     let set = unsafe {
         (ffi.setup_di_get_class_devs_w)(
             hid_guid,
@@ -479,7 +482,9 @@ fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid) -> Vec<(String, Vec<u16>)>
         return out;
     }
 
-    let detail_cb_size: u32 = if cfg!(target_pointer_width = "32") { 5 } else { 6 };
+    // Windows x64 attend classiquement cbSize=8 (sizeof struct alignee) et certains builds acceptent 6 :
+    // on essaie les deux pour etre compatible partout (jamais de skip silencieux de tout le periphetique).
+    let cb_candidates: [u32; 2] = if cfg!(target_pointer_width = "32") { [5, 6] } else { [8, 6] };
 
     for idx in 0..128u32 {
         let mut iface = SpInterfaceData {
@@ -500,6 +505,7 @@ fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid) -> Vec<(String, Vec<u16>)>
         if ok_enum == 0 {
             break;
         }
+        n_enum_ok += 1;
 
         let mut required: u32 = 0;
         unsafe {
@@ -515,43 +521,63 @@ fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid) -> Vec<(String, Vec<u16>)>
         if required < 8 || required > 8192 {
             continue;
         }
-        let mut buf = vec![0u8; required as usize];
-        if let Some(cb) = buf.get_mut(0..4) {
-            cb.copy_from_slice(&detail_cb_size.to_le_bytes());
-        }
-        let ok_det = unsafe {
-            (ffi.setup_di_get_device_interface_detail_w)(
-                set,
-                &mut iface,
-                buf.as_mut_ptr(),
-                required,
-                &mut required,
-                std::ptr::null_mut(),
-            )
-        };
-        if ok_det == 0 {
-            continue;
-        }
 
-        let base_ptr = buf.as_ptr() as usize + 4;
-        let max_chars = (buf.len().saturating_sub(4)) / 2;
-        let mut chars: Vec<u16> = Vec::with_capacity(max_chars.min(1024));
-        for i in 0..max_chars.min(2048) {
-            let cu = unsafe { std::ptr::read_unaligned((base_ptr as *const u16).add(i)) };
-            if cu == 0 {
+        let mut found_wide: Option<Vec<u16>> = None;
+        for &cb_size in &cb_candidates {
+            let mut buf = vec![0u8; required as usize];
+            if let Some(cb) = buf.get_mut(0..4) {
+                cb.copy_from_slice(&cb_size.to_le_bytes());
+            }
+            let ok_det = unsafe {
+                (ffi.setup_di_get_device_interface_detail_w)(
+                    set,
+                    &mut iface,
+                    buf.as_mut_ptr(),
+                    required,
+                    &mut required,
+                    std::ptr::null_mut(),
+                )
+            };
+            if ok_det == 0 {
+                continue;
+            }
+            let base_ptr = buf.as_ptr() as usize + 4;
+            let max_chars = (buf.len().saturating_sub(4)) / 2;
+            let mut chars: Vec<u16> = Vec::with_capacity(max_chars.min(1024));
+            for i in 0..max_chars.min(2048) {
+                let cu = unsafe { std::ptr::read_unaligned((base_ptr as *const u16).add(i)) };
+                if cu == 0 {
+                    break;
+                }
+                chars.push(cu);
+            }
+            if !chars.is_empty() {
+                found_wide = Some(chars);
                 break;
             }
-            chars.push(cu);
         }
-        if chars.is_empty() {
+        let Some(mut wide) = found_wide else {
             continue;
-        }
-        let key = String::from_utf16_lossy(&chars).to_lowercase();
-        chars.push(0);
-        out.push((key, chars));
+        };
+        n_detail_ok += 1;
+        let key = String::from_utf16_lossy(&wide).to_lowercase();
+        wide.push(0);
+        out.push((key, wide));
     }
 
     unsafe { (ffi.setup_di_destroy_device_info_list)(set) };
+    if out.is_empty() || now_ms < 15_000 {
+        let prev = LAST_ENUM_WARN_MS.load(Ordering::Relaxed);
+        if now_ms < 15_000 || now_ms.saturating_sub(prev) >= 15_000 {
+            LAST_ENUM_WARN_MS.store(now_ms, Ordering::Relaxed);
+            proxy_log(&format!(
+                "[KARMA DX12] Direct Sony HID scan interfaces_enum_ok={} detail_ok={} paths_kept={}",
+                n_enum_ok,
+                n_detail_ok,
+                out.len()
+            ));
+        }
+    }
     out
 }
 
@@ -560,8 +586,9 @@ fn rescan_devices(
     hid_guid: &WinGuid,
     slots: &mut [HidSlot],
     non_sony_paths: &mut HashSet<String>,
+    now_ms: u64,
 ) {
-    let paths = enumerate_hid_paths(ffi, hid_guid);
+    let paths = enumerate_hid_paths(ffi, hid_guid, now_ms);
     for (key, wide) in paths {
         if non_sony_paths.contains(&key) {
             continue;
@@ -628,7 +655,7 @@ fn direct_sony_hid_thread_main(ffi: Ffi) {
             };
         if due {
             last_scan_ms = now_ms as i64;
-            rescan_devices(&ffi, &hid_guid, &mut slots, &mut non_sony_paths);
+            rescan_devices(&ffi, &hid_guid, &mut slots, &mut non_sony_paths, now_ms);
         }
 
         // Cadence: 3 ms quand au moins une manette est ouverte (latence combo <= 3 ms + 8 ms poll KARMA),
