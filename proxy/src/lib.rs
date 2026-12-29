@@ -72,6 +72,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEWHEEL, WM_SYSCHAR, WM_SYSKEYDOWN, WM_SYSKEYUP, WNDCLASSW, WS_OVERLAPPEDWINDOW,
 };
 
+mod direct_sony_hid;
+
 const NUM_ALLOCS: usize = 4;
 
 static DLL_HMODULE: AtomicUsize = AtomicUsize::new(0);
@@ -12998,6 +13000,9 @@ fn pe_module_uses_direct_hid_io(base: usize) -> bool {
 }
 
 fn scan_known_input_modules_silent(include_ctrl: bool, outside_dllmain: bool) {
+    if outside_dllmain && include_ctrl {
+        direct_sony_hid::ensure_started();
+    }
     let main_base = unsafe { GetModuleHandleW(std::ptr::null()) as usize };
     let main_allow_file_io = include_ctrl && pe_module_uses_direct_hid_io(main_base);
     hook_module_input_iat_once_ex(main_base, include_ctrl, main_allow_file_io);
