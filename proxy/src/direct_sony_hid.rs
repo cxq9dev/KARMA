@@ -479,11 +479,7 @@ fn enumerate_hid_paths(ffi: &Ffi, hid_guid: &WinGuid) -> Vec<(String, Vec<u16>)>
         return out;
     }
 
-    let mut detail_cb_size: u32 = 6;
-    #[cfg(target_pointer_width = "32")]
-    {
-        detail_cb_size = 5;
-    }
+    let detail_cb_size: u32 = if cfg!(target_pointer_width = "32") { 5 } else { 6 };
 
     for idx in 0..128u32 {
         let mut iface = SpInterfaceData {
